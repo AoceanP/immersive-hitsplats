@@ -1,0 +1,61 @@
+# Immersive Hitsplats
+
+The game's hitsplats are just numbers. Immersive Hitsplats adds a little life around them: green bubbles off a poison splat, dark drips from venom, embers from a burn, and a burst of sparks when you roll your max hit. When you eat or drink, a pop like "+10 HP" or "+7 Prayer" rises over your head. The game's own hitsplats are never changed or hidden. Everything is drawn on your client only: nobody else sees it, and nothing changes how the game plays.
+
+Part of the Immersive series, with Immersive Skilling, Immersive Questing, Immersive Diaries and Immersive Drops.
+
+## What you'll see
+
+- **+HP:** when your HP goes up, from food, potions, brews or anything else, "+20 HP" rises over you with a few soft motes. Bigger heals sparkle more.
+- **+Prayer:** when your Prayer goes up, from potions, altars or anything else, "+31 Prayer" rises over you with motes and glints.
+- **Poison:** green bubbles rise from the splat, with a soft green glow.
+- **Venom:** dark drips fall, with dark green bubbles and a wisp of smoke.
+- **Burn:** embers float up, with a puff of smoke and an orange glow.
+- **Bleed:** a red spatter. **Disease:** sickly yellow bubbles.
+- **Max hit:** a burst of sparks and stars, a flash, and "MAX" over the target, punching in big and shaking like a critical hit.
+- **Big hit** (40 or more by default): a smaller burst of sparks.
+
+- **Edge pulse** (off by default): the edges of the game view softly tint red when you take a big hit, green for a big heal, and the poison, venom or burn colour when those hit you. It fades smoothly and can't pulse more than about twice a second, so it never flashes.
+- **Pop style:** Rise floats pops straight up. Arc makes them drift to one side and fall, alternating left and right, like the floating numbers in many MMOs.
+
+Effects play on you and on what you're fighting. Other players' fights are left alone.
+
+Want the game's hitsplats replaced with floating numbers? Fancy Hitsplats on the Plugin Hub does exactly that, and it runs happily alongside Immersive Hitsplats: it changes the numbers, this adds everything around them.
+
+## How it works
+
+- **Hitsplats:** RuneLite tells plugins about every hitsplat the game shows, including its type. Poison, venom, burn, bleed, disease and max hits each have their own type, so nothing is guessed.
+- **Gains:** your HP and Prayer are read once a game tick. A rise is a gain. Level-ups, respawning and the first moments after logging in are skipped. HP comes back 1 point at a time on its own, so by default gains start at 2 (you can change that).
+
+## Sidebar panel
+
+- **Effect size slider:** make every effect smaller or bigger, from 25% to 300%.
+- **Pop style buttons:** Rise or Arc.
+- **Ground rings switch:** off by default. Turn it on for a ring that spreads across the ground on a max hit; turning it off again hides rings already showing too.
+- **Session card:** HP healed, Prayer restored, your max hits and your biggest hit since the client started, with a Reset button.
+- **Effects switches:** turn each effect on or off right from the panel.
+- **Previews:** Gains (+HP, +Prayer), Damage over time (Poison, Venom, Burn, Bleed, Disease) and Hits (Max hit, Big hit, Edge pulse). Each plays where you stand (hits play one tile east of you), even if that effect is turned off.
+- **Report bug** and **Suggest:** open a new GitHub issue. Bug reports come with the plugin version filled in.
+
+## Settings
+
+- **Gains:** HP gains (on), Prayer gains (on), Smallest gain (2)
+- **Hitsplats:** Poison (on), Venom (on), Burn (on), Bleed and disease (on), Max hits (on), MAX pop (on), Big hit from (40, and 0 turns it off), On you (on), On your target (on), Edge pulse (off), Pulse on hits from (20), Pulse on heals from (10)
+- **Look:** Effect size, Pop style (Rise), HP colour, Prayer colour, Max hit colour, Ground rings (off)
+- **Panel:** Sidebar panel (on)
+
+## Fair play
+
+Immersive Hitsplats only reacts to hitsplats the game already shows and to your own stats. It doesn't change, hide or move any hitsplat, doesn't show anything the game doesn't already tell you, doesn't change your character, other players or NPCs, and doesn't automate anything.
+
+## Support
+
+These plugins are free and always will be. If one has added something to your game and you'd like to say thanks, you can leave a tip on Ko-fi. Prefer crypto? Add me on Discord: `quantumcat9875`. Tips are never expected, and they don't unlock anything.
+
+<a href="https://ko-fi.com/aoceanp"><img src="https://storage.ko-fi.com/cdn/brandasset/v2/support_me_on_kofi_dark.png" alt="Support me on Ko-fi" height="48"></a>
+
+<a href="https://discord.com/users/138443480169971712"><img src="https://img.shields.io/badge/Discord-quantumcat9875-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Add me on Discord: quantumcat9875" height="48"></a>
+
+## Feedback
+
+Use the **Report bug** or **Suggest** buttons in the panel, or open an issue on GitHub.
