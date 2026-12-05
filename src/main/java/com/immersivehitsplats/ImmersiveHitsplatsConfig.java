@@ -289,13 +289,14 @@ public interface ImmersiveHitsplatsConfig extends Config
 	/**
 	 * WHAT: The "On your target" setting.
 	 * FUNCTION: On plays hitsplat effects on what you're fighting and on anything you hit.
-	 * WHY: Some people only want effects on themselves.
+	 * WHY: Some people only want effects on themselves. Effects on other players are always off in PvP areas, so
+	 * they can't help anyone in a fight.
 	 * PRE: None.
 	 * POST: Nothing changes.
 	 * RETURN: true when on
 	 * THROWS: Nothing.
 	 */
-	@ConfigItem(keyName = "onTarget", name = "On your target", description = "Hitsplat effects on what you're fighting and anything you hit. Other players' fights are left alone.", section = splatSection, position = 11)
+	@ConfigItem(keyName = "onTarget", name = "On your target", description = "Hitsplat effects on what you're fighting and anything you hit. Other players' fights are left alone, and effects on other players are off in PvP areas.", section = splatSection, position = 11)
 	default boolean onTarget()
 	{
 		return true;

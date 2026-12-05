@@ -18,7 +18,7 @@ Part of the Immersive series, with Immersive Skilling, Immersive Questing, Immer
 - **Edge pulse** (off by default): the edges of the game view softly tint red when you take a big hit, green for a big heal, and the poison, venom or burn colour when those hit you. It fades smoothly and can't pulse more than about twice a second, so it never flashes.
 - **Pop style:** Rise floats pops straight up. Arc makes them drift to one side and fall, alternating left and right, like the floating numbers in many MMOs.
 
-Effects play on you and on what you're fighting. Other players' fights are left alone.
+Effects play on you and on what you're fighting. Other players' fights are left alone, and in PvP areas no effect plays on another player at all (see Fair play).
 
 Want the game's hitsplats replaced with floating numbers? Fancy Hitsplats on the Plugin Hub does exactly that, and it runs happily alongside Immersive Hitsplats: it changes the numbers, this adds everything around them.
 
@@ -47,6 +47,8 @@ Want the game's hitsplats replaced with floating numbers? Fancy Hitsplats on the
 ## Fair play
 
 Immersive Hitsplats only reacts to hitsplats the game already shows and to your own stats. It doesn't change, hide or move any hitsplat, doesn't show anything the game doesn't already tell you, doesn't change your character, other players or NPCs, and doesn't automate anything.
+
+In PvP areas (the Wilderness, and PvP, Deadman, high-risk, PvP Arena, Last Man Standing and Bounty worlds), no effect plays on another player's hitsplats, so nothing helps you read someone else's fight. Effects on you and on monsters carry on. This is automatic and has no setting.
 
 ## Support
 

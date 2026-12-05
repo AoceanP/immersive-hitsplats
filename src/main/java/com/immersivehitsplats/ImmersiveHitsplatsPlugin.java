@@ -82,7 +82,7 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 	/** The size of the blank sidebar icon used if the real one can't be loaded. */
 	static final int FALLBACK_ICON_PIXELS = 16;
 	/** This release, for bug reports. A test keeps it equal to runelite-plugin.properties. */
-	static final String PLUGIN_VERSION = "1.0.0";
+	static final String PLUGIN_VERSION = "1.0.1";
 	/** Where the sidebar button sits among the others; higher goes lower down. */
 	static final int PANEL_PRIORITY = 9;
 	/** Percent to a multiplier: the Effect size slider is in percent. */
@@ -138,6 +138,10 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 
 	@Inject
 	private ConfigManager configManager;
+
+	/** Keeps effects off other players' hitsplats in PvP areas. */
+	@Inject
+	private PvpGuard pvpGuard;
 
 	private NavigationButton navButton;
 	private SplatPanel panel;
@@ -407,7 +411,8 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 	 * On you is on. One on anything else counts when On your target is on and
 	 * it's yours (hitsplat.isMine()) or on what you're attacking (getInteracting()). Your own hits on others are
 	 * counted for the session with countHit(). Hitsplats.kindOf() picks the effect, and splat() plays it unless that
-	 * actor already had the same effect this tick (firstThisTick()).
+	 * actor already had the same effect this tick (firstThisTick()), or the actor is another player and you're in a
+	 * PvP area (PvpGuard.hides()).
 	 * WHY: Effects on everyone's fights at a busy boss would be noise; yours are the ones that matter.
 	 * PRE: Client thread.
 	 * POST: An effect may play.
@@ -444,7 +449,8 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 			{
 				countHit(kind == Hitsplats.Kind.MAX_HIT, amount);
 			}
-			if (enabled(kind) && firstThisTick(actor, kind))
+			// Effects on another player's hitsplats could help in a PvP fight, so they stay off where PvP is possible.
+			if (enabled(kind) && !pvpGuard.hides(actor) && firstThisTick(actor, kind))
 			{
 				splat(kind, actor, amount);
 			}
