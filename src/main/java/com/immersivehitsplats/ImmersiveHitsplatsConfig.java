@@ -150,6 +150,23 @@ public interface ImmersiveHitsplatsConfig extends Config
 	}
 
 	/**
+	 * WHAT: The "Gain words" setting.
+	 * FUNCTION: On shows the stat's name after the number ("+6 Prayer"); off shows just the number ("+6").
+	 * WHY: Some players find the bare number cleaner; the pop's colour still says which stat it was.
+	 * PRE: None.
+	 * POST: Nothing changes.
+	 * RETURN: true when the words show
+	 * THROWS: Nothing.
+	 */
+	@ConfigItem(keyName = "gainWords", name = "Gain words",
+		description = "Shows \"HP\" or \"Prayer\" after the number. Off shows just \"+6\" in the stat's colour.",
+		section = gainSection, position = 2)
+	default boolean gainWords()
+	{
+		return true;
+	}
+
+	/**
 	 * WHAT: The "Smallest gain" setting.
 	 * FUNCTION: Gains smaller than this don't pop.
 	 * WHY: HP comes back 1 point at a time on its own; most people won't want a pop for that.
@@ -159,7 +176,9 @@ public interface ImmersiveHitsplatsConfig extends Config
 	 * THROWS: Nothing.
 	 */
 	@Range(min = 1)
-	@ConfigItem(keyName = "smallestGain", name = "Smallest gain", description = "Gains smaller than this don't pop. 2 skips HP coming back on its own; set 1 to see every point.", section = gainSection, position = 2)
+	@ConfigItem(keyName = "smallestGain", name = "Smallest gain",
+		description = "Gains smaller than this don't pop. 2 skips HP coming back on its own; set 1 to see every point.",
+		section = gainSection, position = 3)
 	default int smallestGain()
 	{
 		return DEFAULT_SMALLEST_GAIN;

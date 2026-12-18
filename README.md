@@ -39,7 +39,7 @@ Want the game's hitsplats replaced with floating numbers? Fancy Hitsplats on the
 
 ## Settings
 
-- **Gains:** HP gains (on), Prayer gains (on), Smallest gain (2)
+- **Gains:** HP gains (on), Prayer gains (on), Gain words (on; off shows just "+6"), Smallest gain (2)
 - **Hitsplats:** Poison (on), Venom (on), Burn (on), Bleed and disease (on), Max hits (on), MAX pop (on), Big hit from (40, and 0 turns it off), On you (on), On your target (on), Edge pulse (off), Pulse on hits from (20), Pulse on heals from (10)
 - **Look:** Effect size, Pop style (Rise), HP colour, Prayer colour, Max hit colour, Ground rings (off)
 - **Panel:** Sidebar panel (on)

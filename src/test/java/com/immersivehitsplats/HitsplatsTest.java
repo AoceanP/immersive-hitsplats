@@ -192,7 +192,7 @@ public class HitsplatsTest
 
 	/**
 	 * WHAT: Pop text reads the way the series writes it.
-	 * FUNCTION: Checks "+10 HP", "+7 Prayer" and "MAX".
+	 * FUNCTION: Checks "+10 HP", "+7 Prayer", the number alone with Gain words off ("+6", "+1"), and "MAX".
 	 * WHY: These are what people see.
 	 * PRE: None.
 	 * POST: Nothing changes.
@@ -204,6 +204,9 @@ public class HitsplatsTest
 	{
 		assertEquals("+10 HP", Hitsplats.gainText(10, "HP"));
 		assertEquals("+7 Prayer", Hitsplats.gainText(7, "Prayer"));
+		assertEquals("+7 Prayer", Hitsplats.gainText(7, "Prayer", true));
+		assertEquals("+6", Hitsplats.gainText(6, "Prayer", false));
+		assertEquals("+1", Hitsplats.gainText(1, "HP", false));
 		assertEquals("MAX", Hitsplats.MAX_TEXT);
 	}
 

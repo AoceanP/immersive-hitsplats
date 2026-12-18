@@ -232,6 +232,20 @@ final class Hitsplats
 		return "+" + amount + " " + stat;
 	}
 
+	/**
+	 * WHAT: A gain pop's text, with or without the stat's name.
+	 * FUNCTION: gainText(amount, stat) when words is true, otherwise "+" and the amount alone, like "+6".
+	 * WHY: The Gain words setting lets players drop the name.
+	 * PRE: stat is a short name like "HP" or "Prayer".
+	 * POST: Nothing changes.
+	 * RETURN: the text
+	 * THROWS: Nothing.
+	 */
+	static String gainText(int amount, String stat, boolean words)
+	{
+		return words ? gainText(amount, stat) : "+" + amount;
+	}
+
 	/** A max hit pop's text. The game's splat already shows the number, so the pop just says what it was. */
 	static final String MAX_TEXT = "MAX";
 }

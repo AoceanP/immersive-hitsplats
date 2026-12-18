@@ -61,7 +61,8 @@ import org.slf4j.LoggerFactory;
  * FUNCTION: onHitsplatApplied() reads each hitsplat the game shows. On you, or on what you're fighting, Hitsplats.kindOf()
  * picks an effect (poison, venom, burn, bleed, disease, max hit or big hit) and splat() plays it from Effects.
  * onGameTick() reads your HP and Prayer each tick, and Hitsplats.gain() finds real gains (not level-ups, not a
- * respawn, not just after logging in) for gainMoment(), which shows "+10 HP" or "+7 Prayer" with a sparkle.
+ * respawn, not just after logging in) for gainMoment(), which shows "+10 HP" or "+7 Prayer" (or just the number
+ * with Gain words off) with a sparkle.
  * WHY: The game's hitsplats are just numbers. This adds a little life around them without replacing them, only reacts
  * to what the game already shows, changes nothing, and only you can see it.
  * PRE: RuneLite starts and stops it; every game event arrives on the client thread.
@@ -82,7 +83,7 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 	/** The size of the blank sidebar icon used if the real one can't be loaded. */
 	static final int FALLBACK_ICON_PIXELS = 16;
 	/** This release, for bug reports. A test keeps it equal to runelite-plugin.properties. */
-	static final String PLUGIN_VERSION = "1.0.1";
+	static final String PLUGIN_VERSION = "1.0.2";
 	/** Where the sidebar button sits among the others; higher goes lower down. */
 	static final int PANEL_PRIORITY = 9;
 	/** Percent to a multiplier: the Effect size slider is in percent. */
@@ -835,7 +836,7 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 	/**
 	 * WHAT: Shows an HP or Prayer gain over you: the pop and a sparkle.
 	 * FUNCTION: It finds you, then Effects.hpGain() or prayerGain() plays at your chest in that stat's colour, and a pop
-	 * like "+10 HP" rises over your head.
+	 * like "+10 HP" (or just "+10" with Gain words off) rises over your head.
 	 * WHY: Eating, sipping and praying at an altar deserve to feel like something.
 	 * PRE: Client thread. amount is more than 0.
 	 * POST: The pop shows.
@@ -862,8 +863,9 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 		{
 			Effects.hpGain(p, at.getX(), at.getY(), bodyHeight(me), colour, amount, effectSize());
 		}
-		overlay.addPop(new SplatOverlay.Pop(Hitsplats.gainText(amount, prayer ? PRAYER_NAME : HP_NAME), colour,
-			at.getX(), at.getY(), popHeight(me), wv.getPlane(), seconds(), popStyle(), takeSide(), false));
+		String text = Hitsplats.gainText(amount, prayer ? PRAYER_NAME : HP_NAME, config.gainWords());
+		overlay.addPop(new SplatOverlay.Pop(text, colour, at.getX(), at.getY(), popHeight(me), wv.getPlane(), seconds(),
+			popStyle(), takeSide(), false));
 	}
 
 	/**
