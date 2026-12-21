@@ -50,6 +50,21 @@ Immersive Hitsplats only reacts to hitsplats the game already shows and to your 
 
 In PvP areas (the Wilderness, and PvP, Deadman, high-risk, PvP Arena, Last Man Standing and Bounty worlds), no effect plays on another player's hitsplats, so nothing helps you read someone else's fight. Effects on you and on monsters carry on. This is automatic and has no setting.
 
+## More plugins
+
+All free on the Plugin Hub. Click a name to see it, or search for it in RuneLite's Plugin Hub.
+
+| Plugin | What it does |
+|---|---|
+| [Immersive Skilling](https://runelite.net/plugin-hub/show/immersive-skilling) | Logs pile up, catches fly into a basket, ore bounces out and metal comes out red-hot, across every skill. |
+| [Immersive Drops](https://runelite.net/plugin-hub/show/immersive-drops) | A celebration around you for valuable drops, pets and new collection log slots. |
+| [Immersive World](https://runelite.net/plugin-hub/show/immersive-world) | The ground reacts to you, rain changes by region, and the world comes alive. |
+| [Immersive Pets](https://runelite.net/plugin-hub/show/immersive-pets) | Your pet celebrates level ups, gasps at drops, cheers at bosses and naps when you're AFK. |
+| [Immersive Diaries](https://runelite.net/plugin-hub/show/immersive-diaries) | A burst in each region's style when you finish an Achievement Diary task or tier. |
+| [Immersive Questing](https://runelite.net/plugin-hub/show/immersive-questing) | A golden ceremony when you finish a quest, with your rewards floating down to you. |
+| [Combat & XP Tracker](https://runelite.net/plugin-hub/show/combat-xp-tracker) | Your whole combat session in one panel: kills, loot, profit, luck and Slayer. |
+| [Grindset](https://runelite.net/plugin-hub/show/grindset) | XP/hr, profit per hour and time to level for every skilling method you grind. |
+
 ## Support
 
 These plugins are free and always will be. If one has added something to your game and you'd like to say thanks, you can leave a tip on Ko-fi. Prefer crypto? Add me on Discord: `quantumcat9875`. Tips are never expected, and they don't unlock anything.
