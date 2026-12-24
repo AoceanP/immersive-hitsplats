@@ -59,7 +59,8 @@ import org.slf4j.LoggerFactory;
 /**
  * WHAT: The sidebar panel, in four cards: Session (what you've healed and hit), Look (size and ground rings), Effects
  * (a switch for each effect) and Preview (a button for every effect), then Report bug and Suggest.
- * FUNCTION: The constructor stacks a header and the four cards made by card(). Switches and the slider save straight
+ * FUNCTION: The constructor stacks a header, the button that switches between the HD and the original look, and the
+ * four cards made by card(). Switches and the slider save straight
  * to RuneLite's settings with configManager.setConfiguration(), and refresh() makes them agree when a setting changes
  * elsewhere. showSession() fills in the Session numbers the plugin sends. The panel never reads the game; the
  * Preview and Reset buttons ask the plugin, which hops to the client thread itself.
@@ -122,6 +123,8 @@ class SplatPanel extends PluginPanel
 	private final ConfigManager configManager;
 	private final JSlider sizeBar;
 	private final JLabel sizeValue;
+	/** Switches between the HD look and the original one. */
+	private final JLabel lookButton;
 	private final JLabel healedValue = value();
 	private final JLabel restoredValue = value();
 	private final JLabel maxHitsValue = value();
@@ -133,11 +136,12 @@ class SplatPanel extends PluginPanel
 
 	/**
 	 * WHAT: Builds the panel.
-	 * FUNCTION: A DynamicGridLayout stacks the header and four cards. Session has four label and value rows and a
-	 * Reset button (plugin::resetSession). Look has the Effect size slider, the Pop style buttons and the Ground rings
-	 * switch. Effects has a switch for each effect, including Edge pulse. Preview has buttons in three groups: Gains
-	 * (plugin::previewHp, plugin::previewPrayer), Damage over time and Hits (plugin.previewSplat(), plugin::previewPulse). Last come Report bug and Suggest, which open their links
-	 * with LinkBrowser.browse().
+	 * FUNCTION: A DynamicGridLayout stacks the header, the look button and four cards. The look button turns HD look
+	 * on or off. Session has four label and value rows and a Reset button (plugin::resetSession). Look has the Effect
+	 * size slider, the Pop style buttons and the Ground rings switch. Effects has a switch for each effect, including
+	 * Edge pulse. Preview has buttons in three groups: Gains (plugin::previewHp, plugin::previewPrayer), Damage over
+	 * time and Hits (plugin.previewSplat(), plugin::previewPulse). Last come Report bug and Suggest, which open their
+	 * links with LinkBrowser.browse().
 	 * WHY: Built once when the plugin starts.
 	 * PRE: Swing thread. plugin is the running plugin.
 	 * POST: The panel is ready to show in the sidebar.
@@ -161,6 +165,11 @@ class SplatPanel extends PluginPanel
 		titles.add(label("Immersive Hitsplats", Color.WHITE, true));
 		titles.add(label("Visual only. Only you can see it.", SUBTLE_COLOUR, false));
 		stack.add(titles);
+
+		lookButton = button("", null, "Switches between the HD look and the original one. Nothing else changes",
+			() -> configManager.setConfiguration(ImmersiveHitsplatsConfig.CONFIG_GROUP, "hdLook", !config.hdLook()));
+		showLook(config.hdLook());
+		stack.add(lookButton);
 
 		showSession(0, 0, 0, 0);
 		stack.add(card("Session",
@@ -186,10 +195,11 @@ class SplatPanel extends PluginPanel
 				ImmersiveHitsplatsConfig::prayerGains),
 			switchRow("Poison", "Green bubbles on a poison splat", "poisonEffects", ImmersiveHitsplatsConfig::poisonEffects),
 			switchRow("Venom", "Dark drips and bubbles on a venom splat", "venomEffects", ImmersiveHitsplatsConfig::venomEffects),
-			switchRow("Burn", "Embers and smoke on a burn splat", "burnEffects", ImmersiveHitsplatsConfig::burnEffects),
-			switchRow("Bleed and disease", "A red spatter on bleed, yellow bubbles on disease", "bleedEffects",
-				ImmersiveHitsplatsConfig::bleedEffects),
-			switchRow("Max hits", "Sparks, stars and a ring when you hit your max", "maxHitEffects",
+			switchRow("Burn", "Glowing embers on a burn splat, with small flames in the HD look", "burnEffects",
+				ImmersiveHitsplatsConfig::burnEffects),
+			switchRow("Bleed and disease", "A red spatter on bleed, sickly yellow bubbles or puffs on disease",
+				"bleedEffects", ImmersiveHitsplatsConfig::bleedEffects),
+			switchRow("Max hits", "A bright burst of sparks when you hit your max", "maxHitEffects",
 				ImmersiveHitsplatsConfig::maxHitEffects),
 			switchRow("On you", "Hitsplat effects on your own character", "onYou", ImmersiveHitsplatsConfig::onYou),
 			switchRow("On your target", "Hitsplat effects on what you're fighting", "onTarget",
@@ -224,6 +234,34 @@ class SplatPanel extends PluginPanel
 				() -> LinkBrowser.browse(ISSUES_LINK + "?labels=enhancement"))));
 
 		add(stack, BorderLayout.NORTH);
+	}
+
+	/**
+	 * WHAT: The words on the look button.
+	 * FUNCTION: With the HD look on it offers the original look, and the other way round.
+	 * WHY: They say what pressing it does.
+	 * PRE: None.
+	 * POST: Nothing changes.
+	 * RETURN: the words
+	 * THROWS: Nothing.
+	 */
+	static String lookText(boolean hd)
+	{
+		return hd ? "Use original look" : "Use HD look";
+	}
+
+	/**
+	 * WHAT: Makes the look button match the setting.
+	 * FUNCTION: setText() with the words from lookText().
+	 * WHY: The setting can also be changed in RuneLite's own settings.
+	 * PRE: Swing thread.
+	 * POST: The button says what pressing it does now.
+	 * RETURN: Nothing.
+	 * THROWS: Nothing.
+	 */
+	private void showLook(boolean hd)
+	{
+		lookButton.setText(lookText(hd));
 	}
 
 	/**
@@ -486,8 +524,9 @@ class SplatPanel extends PluginPanel
 
 	/**
 	 * WHAT: Makes every switch and the slider agree with the settings.
-	 * FUNCTION: Each switch is set from its reader, the Pop style buttons from config.popStyle(), and the slider from
-	 * config.effectSize(), with refreshing on so the slider doesn't save the value straight back.
+	 * FUNCTION: Each switch is set from its reader, the look button from config.hdLook(), the Pop style buttons from
+	 * config.popStyle(), and the slider from config.effectSize(), with refreshing on so the slider doesn't save the
+	 * value straight back.
 	 * WHY: Settings can change in RuneLite's own settings panel; the plugin calls this so both agree.
 	 * PRE: Swing thread.
 	 * POST: The panel shows the current settings.
@@ -500,6 +539,7 @@ class SplatPanel extends PluginPanel
 		{
 			e.getValue().setOn(readers.get(e.getKey()).test(config));
 		}
+		showLook(config.hdLook());
 		showStyle(config.popStyle());
 		refreshing = true;
 		try

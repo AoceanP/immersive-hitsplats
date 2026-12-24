@@ -6,6 +6,8 @@ Part of the Immersive series, with Immersive Skilling, Immersive Questing, Immer
 
 ## What you'll see
 
+These are the moments it reacts to, as the original look shows them. The HD look, further down, plays the same moments in its own way.
+
 - **+HP:** when your HP goes up, from food, potions, brews or anything else, "+20 HP" rises over you with a few soft motes. Bigger heals sparkle more.
 - **+Prayer:** when your Prayer goes up, from potions, altars or anything else, "+31 Prayer" rises over you with motes and glints.
 - **Poison:** green bubbles rise from the splat, with a soft green glow.
@@ -15,8 +17,27 @@ Part of the Immersive series, with Immersive Skilling, Immersive Questing, Immer
 - **Max hit:** a burst of sparks and stars, a flash, and "MAX" over the target, punching in big and shaking like a critical hit.
 - **Big hit** (40 or more by default): a smaller burst of sparks.
 
-- **Edge pulse** (off by default): the edges of the game view softly tint red when you take a big hit, green for a big heal, and the poison, venom or burn colour when those hit you. It fades smoothly and can't pulse more than about twice a second, so it never flashes.
+- **Edge pulse** (off by default): the edges of the game view softly tint red when you take a big hit, green for a big heal, and the poison, venom or burn colour when those hit you. It fades smoothly and starts at most 2.5 times a second, so it never flashes quickly.
 - **Pop style:** Rise floats pops straight up. Arc makes them drift to one side and fall, alternating left and right, like the floating numbers in many MMOs.
+
+## HD look
+
+The HD look is on by default. Small effects hug the edge of each hitsplat, and many of them are the game's own. The number always stays on top, so it's easy to read:
+
+- **Poison:** bubbles fizz off the top edge and pop, over a small bubbling pool.
+- **Venom:** thick drips hang from the bottom edge, fall and splash on the floor, with a little dark smoke at the sides.
+- **Burn:** small flames sit on the edge, with embers drifting up.
+- **Bleed:** a spray of blood, with drops that land and fade.
+- **Disease:** round puffs open like a flower and blow off spores.
+- **Max hit and big hit:** a burst snaps round the number with a thin circle, short rays and sparks that cool as they fall. A max hit is bigger, and can also spread a ring over the ground (Ground rings, off by default).
+- **+HP and +Prayer:** the heart or prayer icon beats beside the number. Plus signs drift up around you for HP, and two thin lights climb through the stars of a healing spell for Prayer.
+- **Edge pulse:** one soft frame with round corners.
+
+The game can show four hitsplats on someone at once, each in its own place. The HD look works out which place each one got, so the effect sits round the right number and follows whoever was hit. When all four are in use the game doesn't show a new hitsplat, so nothing plays round it, though a max hit still says "MAX".
+
+Prefer how it was before? Press **Use original look** at the top of the panel, and **Use HD look** to go back. It only changes how things look and move: the same moments set it off, and every setting works in both. In the HD look, Effect size sets how many pieces fly about, and the game's own effects grow more slowly so they don't hide the fight.
+
+## Who it plays on
 
 Effects play on you and on what you're fighting. Other players' fights are left alone, and in PvP areas no effect plays on another player at all (see Fair play).
 
@@ -29,11 +50,12 @@ Want the game's hitsplats replaced with floating numbers? Fancy Hitsplats on the
 
 ## Sidebar panel
 
+- **Use original look / Use HD look:** switches between the two looks.
 - **Effect size slider:** make every effect smaller or bigger, from 25% to 300%.
 - **Pop style buttons:** Rise or Arc.
 - **Ground rings switch:** off by default. Turn it on for a ring that spreads across the ground on a max hit; turning it off again hides rings already showing too.
 - **Session card:** HP healed, Prayer restored, your max hits and your biggest hit since the client started, with a Reset button.
-- **Effects switches:** turn each effect on or off right from the panel.
+- **Effects switches:** turn effects on or off right from the panel. Big hits have a number in the settings instead (Big hit from; 0 turns them off).
 - **Previews:** Gains (+HP, +Prayer), Damage over time (Poison, Venom, Burn, Bleed, Disease) and Hits (Max hit, Big hit, Edge pulse). Each plays where you stand (hits play one tile east of you), even if that effect is turned off.
 - **Report bug** and **Suggest:** open a new GitHub issue. Bug reports come with the plugin version filled in.
 
@@ -41,7 +63,7 @@ Want the game's hitsplats replaced with floating numbers? Fancy Hitsplats on the
 
 - **Gains:** HP gains (on), Prayer gains (on), Gain words (on; off shows just "+6"), Smallest gain (2)
 - **Hitsplats:** Poison (on), Venom (on), Burn (on), Bleed and disease (on), Max hits (on), MAX pop (on), Big hit from (40, and 0 turns it off), On you (on), On your target (on), Edge pulse (off), Pulse on hits from (20), Pulse on heals from (10)
-- **Look:** Effect size, Pop style (Rise), HP colour, Prayer colour, Max hit colour, Ground rings (off)
+- **Look:** Effect size, Pop style (Rise), HP colour, Prayer colour, Max hit colour, Ground rings (off), HD look (on)
 - **Panel:** Sidebar panel (on)
 
 ## Fair play

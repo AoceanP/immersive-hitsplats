@@ -59,7 +59,8 @@ import org.slf4j.LoggerFactory;
 /**
  * WHAT: Immersive Hitsplats: effects for hitsplats, and pops over you when your HP or Prayer goes up.
  * FUNCTION: onHitsplatApplied() reads each hitsplat the game shows. On you, or on what you're fighting, Hitsplats.kindOf()
- * picks an effect (poison, venom, burn, bleed, disease, max hit or big hit) and splat() plays it from Effects.
+ * picks an effect (poison, venom, burn, bleed, disease, max hit or big hit) and splat() plays it: from Effects in the
+ * original look, or in an HdShow in the HD look, round the place on the body where SplatSlots says the game put it.
  * onGameTick() reads your HP and Prayer each tick, and Hitsplats.gain() finds real gains (not level-ups, not a
  * respawn, not just after logging in) for gainMoment(), which shows "+10 HP" or "+7 Prayer" (or just the number
  * with Gain words off) with a sparkle.
@@ -83,7 +84,7 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 	/** The size of the blank sidebar icon used if the real one can't be loaded. */
 	static final int FALLBACK_ICON_PIXELS = 16;
 	/** This release, for bug reports. A test keeps it equal to runelite-plugin.properties. */
-	static final String PLUGIN_VERSION = "1.0.2";
+	static final String PLUGIN_VERSION = "1.1.0";
 	/** Where the sidebar button sits among the others; higher goes lower down. */
 	static final int PANEL_PRIORITY = 9;
 	/** Percent to a multiplier: the Effect size slider is in percent. */
@@ -155,6 +156,8 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 	private int settledFrom = Integer.MAX_VALUE;
 	// Which effects each actor has had this tick, so a multi-hit special plays one burst, not four on top of each other.
 	private final Map<Actor, EnumSet<Hitsplats.Kind>> playedThisTick = new IdentityHashMap<>();
+	// Where the game put each hitsplat, so the HD look can sit round the right one.
+	private final SplatSlots slots = new SplatSlots();
 	// This session's totals for the panel: HP healed, Prayer restored, your max hits and your biggest hit.
 	private long healed;
 	private long restored;
@@ -248,8 +251,9 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 
 	/**
 	 * WHAT: Starts the plugin.
-	 * FUNCTION: It clears and adds the effects overlay and the edge pulse overlay, sets the rings flag, builds the sidebar panel with its
-	 * NavigationButton (shown if config.showPanel() is on), and starts fresh with resetState().
+	 * FUNCTION: It adds the effects overlay and the edge pulse overlay, sets the rings flag, builds the sidebar panel
+	 * with its NavigationButton (shown if config.showPanel() is on), and starts fresh with resetState(). The overlays
+	 * need no clearing: shutDown() leaves them empty.
 	 * WHY: RuneLite calls this when the plugin is turned on.
 	 * PRE: Called by RuneLite.
 	 * POST: The plugin is listening to game events.
@@ -259,9 +263,7 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 	@Override
 	protected void startUp()
 	{
-		overlay.clear();
 		overlayManager.add(overlay);
-		pulseOverlay.clear();
 		overlayManager.add(pulseOverlay);
 		overlay.getParticles().rings = config.groundRings();
 		panel = new SplatPanel(this, config, configManager);
@@ -282,8 +284,8 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 
 	/**
 	 * WHAT: Stops the plugin and removes everything it made.
-	 * FUNCTION: It removes both overlays and the sidebar button, then clears them on the client thread with
-	 * onClientThread().
+	 * FUNCTION: It removes both overlays and the sidebar button, then clears the overlays and slots on the client
+	 * thread with onClientThread(), because the HD look's models may only be taken out of the game there.
 	 * WHY: Turning the plugin off must leave nothing behind.
 	 * PRE: Called by RuneLite.
 	 * POST: Nothing the plugin made is left showing.
@@ -303,6 +305,7 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 		{
 			overlay.clear();
 			pulseOverlay.clear();
+			slots.clear();
 		});
 	}
 
@@ -357,7 +360,7 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 	 * FUNCTION: It reads the boosted and real levels of both. Once stats have settled and it isn't a respawn
 	 * (Hitsplats.respawned()), Hitsplats.gain() finds how much each rose, and Hitsplats.worthShowing() checks it
 	 * against Smallest gain before gainMoment() plays it. Every gain is added to the session totals. The readings are
-	 * always saved for next tick, and the per-tick effect list is emptied.
+	 * always saved for next tick, the per-tick effect list is emptied, and slots forgets hitsplats that are gone.
 	 * WHY: The game changes stats on the tick, so once a tick catches every gain: food, potions, altars, healing
 	 * specials and anything else, with no list of items to keep up to date.
 	 * PRE: Client thread.
@@ -399,6 +402,7 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 				}
 			}
 			playedThisTick.clear();
+			slots.tidy(client.getGameCycle());
 			lastHp = hp;
 			lastHpReal = hpReal;
 			lastPrayer = prayer;
@@ -408,12 +412,12 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 
 	/**
 	 * WHAT: Plays an effect for a hitsplat on you or on what you're fighting, and the Edge pulse for ones on you.
-	 * FUNCTION: With Edge pulse on, any hitsplat on you goes to pulseFor(). A hitsplat on you counts for effects when
-	 * On you is on. One on anything else counts when On your target is on and
-	 * it's yours (hitsplat.isMine()) or on what you're attacking (getInteracting()). Your own hits on others are
-	 * counted for the session with countHit(). Hitsplats.kindOf() picks the effect, and splat() plays it unless that
-	 * actor already had the same effect this tick (firstThisTick()), or the actor is another player and you're in a
-	 * PvP area (PvpGuard.hides()).
+	 * FUNCTION: slots.take() notes where the game put the hitsplat. With Edge pulse on, any hitsplat on you goes to
+	 * pulseFor(). A hitsplat on you counts for effects when On you is on. One on anything else counts when On your
+	 * target is on and it's yours (hitsplat.isMine()) or on what you're attacking (getInteracting()). Your own hits on
+	 * others are counted for the session with countHit(). Hitsplats.kindOf() picks the effect, and splat() plays it
+	 * unless that actor already had the same effect this tick (firstThisTick()), or the actor is another player and
+	 * you're in a PvP area (PvpGuard.hides()).
 	 * WHY: Effects on everyone's fights at a busy boss would be noise; yours are the ones that matter.
 	 * PRE: Client thread.
 	 * POST: An effect may play.
@@ -427,8 +431,14 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 		{
 			Actor actor = event.getActor();
 			Hitsplat hitsplat = event.getHitsplat();
+			if (actor == null || hitsplat == null)
+			{
+				return;
+			}
+			// Every hitsplat the game shows takes a place, so every one is noted, even one that gets no effect.
+			int place = slots.take(actor, client.getGameCycle(), hitsplat.getDisappearsOnGameCycle());
 			Player me = client.getLocalPlayer();
-			if (actor == null || hitsplat == null || me == null)
+			if (me == null)
 			{
 				return;
 			}
@@ -453,7 +463,7 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 			// Effects on another player's hitsplats could help in a PvP fight, so they stay off where PvP is possible.
 			if (enabled(kind) && !pvpGuard.hides(actor) && firstThisTick(actor, kind))
 			{
-				splat(kind, actor, amount);
+				splat(kind, actor, place, amount);
 			}
 		});
 	}
@@ -621,10 +631,10 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 	/**
 	 * WHAT: Applies Ground rings at once, keeps the panel in step, and shows or hides the sidebar button when "Sidebar
 	 * panel" changes.
-	 * FUNCTION: It ignores other plugins' settings (CONFIG_GROUP). For groundRings, the particles' rings flag follows it.
-	 * Turning edgePulse off clears any pulse showing.
-	 * For any of our settings, panel.refresh() runs on Swing's thread so its switches and slider agree. For showPanel, clientToolbar.addNavigation() or
-	 * removeNavigation() puts the button in or takes it out.
+	 * FUNCTION: It ignores other plugins' settings (CONFIG_GROUP). For groundRings, the particles' rings flag follows
+	 * it. Turning edgePulse off clears any pulse showing, and changing hdLook clears everything, so the two looks
+	 * never mix. For any of our settings, panel.refresh() runs on Swing's thread so its switches and slider agree.
+	 * For showPanel, clientToolbar.addNavigation() or removeNavigation() puts the button in or takes it out.
 	 * WHY: The setting should work straight away.
 	 * PRE: Any thread.
 	 * POST: The sidebar matches the setting.
@@ -644,6 +654,18 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 			{
 				// Applies at once: new rings stop, and rings already showing vanish.
 				overlay.getParticles().rings = config.groundRings();
+				if (!config.groundRings())
+				{
+					onClientThread("ground rings off", () -> overlay.endRings());
+				}
+			}
+			if ("hdLook".equals(event.getKey()))
+			{
+				onClientThread("hdLook", () ->
+				{
+					overlay.clear();
+					pulseOverlay.clear();
+				});
 			}
 			if ("edgePulse".equals(event.getKey()) && !config.edgePulse())
 			{
@@ -738,7 +760,7 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 	 * WHAT: Plays a hitsplat effect, for the panel's preview buttons.
 	 * FUNCTION: onClientThread() hops to the client thread. If you're logged in, it plays splat() on you, or for a max
 	 * or big hit one tile east of you, where a monster would stand, with PREVIEW_MAX_HIT as the amount. It plays even
-	 * if that effect is off.
+	 * if that effect is off. The HD look plays it with playHd() instead.
 	 * WHY: So you can see every effect without getting poisoned or set on fire.
 	 * PRE: Any thread. kind isn't NONE.
 	 * POST: The effect plays when you're logged in.
@@ -755,9 +777,16 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 				return;
 			}
 			LocalPoint at = me.getLocalLocation();
-			if (kind == Hitsplats.Kind.MAX_HIT || kind == Hitsplats.Kind.BIG_HIT)
+			boolean onMonster = kind == Hitsplats.Kind.MAX_HIT || kind == Hitsplats.Kind.BIG_HIT;
+			if (onMonster)
 			{
 				at = new LocalPoint(at.getX() + Units.TILE_SIZE, at.getY(), at.getWorldView());
+			}
+			if (config.hdLook())
+			{
+				HdShow show = showFor(me);
+				playHd(kind, show, onMonster ? show.stand(at, me.getLogicalHeight()) : show.follow(me), 0);
+				return;
 			}
 			play(kind, at, bodyHeight(me), popHeight(me), viewOf(me), PREVIEW_MAX_HIT);
 		});
@@ -765,25 +794,72 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 
 	/**
 	 * WHAT: Plays a hitsplat effect on an actor.
-	 * FUNCTION: It finds the actor's tile and chest height and passes them to play().
+	 * FUNCTION: In the HD look, playHd() plays it round the hitsplat's place. In the original look, it finds the
+	 * actor's tile and chest height and passes them to play().
 	 * WHY: The effect belongs on whoever took the hit.
-	 * PRE: Client thread.
+	 * PRE: Client thread. place is where the game put the hitsplat, or NOT_SHOWN, from slots.
 	 * POST: The effect plays if the actor is on screen.
 	 * RETURN: Nothing.
 	 * THROWS: Nothing.
 	 */
-	private void splat(Hitsplats.Kind kind, Actor actor, int amount)
+	private void splat(Hitsplats.Kind kind, Actor actor, int place, int amount)
 	{
 		LocalPoint at = actor.getLocalLocation();
 		if (at == null)
 		{
 			return;
 		}
+		if (config.hdLook())
+		{
+			HdShow show = showFor(actor);
+			playHd(kind, show, show.follow(actor), place);
+			return;
+		}
 		play(kind, at, bodyHeight(actor), popHeight(actor), viewOf(actor), amount);
 	}
 
 	/**
-	 * WHAT: Plays one hitsplat effect at a spot.
+	 * WHAT: The HD look in the world this actor is in, at the Effect size.
+	 * FUNCTION: overlay.showIn() with the actor's worldview, then setSize().
+	 * WHY: Hitsplats, gains and previews all start here.
+	 * PRE: Client thread. actor isn't null.
+	 * POST: The show is ready to play something.
+	 * RETURN: the show
+	 * THROWS: Nothing.
+	 */
+	private HdShow showFor(Actor actor)
+	{
+		HdShow show = overlay.showIn(viewOf(actor));
+		show.setSize(effectSize());
+		return show;
+	}
+
+	/**
+	 * WHAT: Plays one hitsplat effect in the HD look.
+	 * FUNCTION: show.splat() plays it round the hitsplat's place on spot, in the Max hit colour for hits and with a
+	 * ring if Ground rings is on. A hitsplat the game had no room to show gets nothing round it, or the effect would
+	 * sit on someone else's number. A max hit also pops "MAX" if MAX pop is on, even without its number.
+	 * WHY: Live hitsplats and previews both come through here, so they always look the same.
+	 * PRE: Client thread. spot comes from show. place is 0 to 3, or SplatSlots.NOT_SHOWN.
+	 * POST: The effect plays.
+	 * RETURN: Nothing.
+	 * THROWS: Nothing.
+	 */
+	private void playHd(Hitsplats.Kind kind, HdShow show, Spot spot, int place)
+	{
+		int colour = rgb(config.maxHitColour());
+		if (place != SplatSlots.NOT_SHOWN)
+		{
+			show.splat(kind, new Mark(spot, place), colour, config.groundRings());
+		}
+		if (kind == Hitsplats.Kind.MAX_HIT && config.maxHitPop())
+		{
+			show.say(new HdPops.Pop(spot, Hitsplats.MAX_TEXT, colour, null, popStyle(), takeSide(), true));
+		}
+	}
+
+	/**
+	 * WHAT: Plays one hitsplat effect at a spot, in the original look.
 	 * FUNCTION: It points the overlay at the worldview and floor, then a switch on kind calls the matching Effects
 	 * method at the Effect size. A max hit also pops "MAX", punching in like a critical hit, if MAX pop is on.
 	 * WHY: Live hitsplats and previews both come through here, so they always look the same.
@@ -836,7 +912,8 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 	/**
 	 * WHAT: Shows an HP or Prayer gain over you: the pop and a sparkle.
 	 * FUNCTION: It finds you, then Effects.hpGain() or prayerGain() plays at your chest in that stat's colour, and a pop
-	 * like "+10 HP" (or just "+10" with Gain words off) rises over your head.
+	 * like "+10 HP" (or just "+10" with Gain words off) rises over your head. The HD look has its own lights and pops,
+	 * with the game's HP or Prayer picture in front.
 	 * WHY: Eating, sipping and praying at an altar deserve to feel like something.
 	 * PRE: Client thread. amount is more than 0.
 	 * POST: The pop shows.
@@ -850,10 +927,20 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 		{
 			return;
 		}
+		int colour = rgb(prayer ? config.prayerColour() : config.hpColour());
+		String text = Hitsplats.gainText(amount, prayer ? PRAYER_NAME : HP_NAME, config.gainWords());
+		if (config.hdLook())
+		{
+			HdShow show = showFor(me);
+			Spot spot = show.follow(me);
+			show.gain(prayer, spot, amount, colour);
+			show.say(new HdPops.Pop(spot, text, colour, overlay.getPictures().gain(prayer), popStyle(), takeSide(),
+				false));
+			return;
+		}
 		WorldView wv = viewOf(me);
 		overlay.setView(wv.getId(), wv.getPlane());
 		LocalPoint at = me.getLocalLocation();
-		int colour = rgb(prayer ? config.prayerColour() : config.hpColour());
 		Particles p = overlay.getParticles();
 		if (prayer)
 		{
@@ -863,7 +950,6 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 		{
 			Effects.hpGain(p, at.getX(), at.getY(), bodyHeight(me), colour, amount, effectSize());
 		}
-		String text = Hitsplats.gainText(amount, prayer ? PRAYER_NAME : HP_NAME, config.gainWords());
 		overlay.addPop(new SplatOverlay.Pop(text, colour, at.getX(), at.getY(), popHeight(me), wv.getPlane(), seconds(),
 			popStyle(), takeSide(), false));
 	}

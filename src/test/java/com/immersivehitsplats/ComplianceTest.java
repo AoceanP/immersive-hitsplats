@@ -61,7 +61,7 @@ public class ComplianceTest
 
 	private static List<Path> sources() throws IOException
 	{
-		try (Stream<Path> s = Files.list(SOURCES))
+		try (Stream<Path> s = Files.walk(SOURCES))
 		{
 			return s.filter(p -> p.toString().endsWith(".java")).collect(Collectors.toList());
 		}
@@ -179,6 +179,10 @@ public class ComplianceTest
 		assertTrue("Edge pulse cleared", body.contains("pulseOverlay.clear()"));
 		assertTrue("Sidebar button removed", body.contains("clientToolbar.removeNavigation(navButton)"));
 		assertTrue("Effects cleared", body.contains("overlay.clear()"));
+		assertTrue("Hitsplat places forgotten", body.contains("slots.clear()"));
+		String overlay = code(read(SOURCES.resolve("SplatOverlay.java")));
+		int clear = overlay.indexOf("void clear()");
+		assertTrue("HD shows cleared", overlay.indexOf("shows.values().forEach(HdShow::clear)", clear) > 0);
 	}
 
 	@Test

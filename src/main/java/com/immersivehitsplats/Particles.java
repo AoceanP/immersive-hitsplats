@@ -24,6 +24,7 @@
  */
 package com.immersivehitsplats;
 
+import com.immersivehitsplats.kit.core.Motion;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.Iterator;

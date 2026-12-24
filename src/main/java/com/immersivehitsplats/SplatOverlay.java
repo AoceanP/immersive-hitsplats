@@ -24,6 +24,9 @@
  */
 package com.immersivehitsplats;
 
+import com.immersivehitsplats.kit.core.Checks;
+import com.immersivehitsplats.kit.core.Motion;
+import com.immersivehitsplats.kit.paint.Glow;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -39,13 +42,17 @@ import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
 import java.awt.geom.Point2D;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.Perspective;
 import net.runelite.api.Point;
+import net.runelite.api.WorldView;
 import net.runelite.api.coords.LocalPoint;
+import net.runelite.client.game.SpriteManager;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
@@ -57,6 +64,7 @@ import org.slf4j.LoggerFactory;
  * WHAT: The drawing layer on top of the game: the hitsplat effects' particles and the pops that rise over you.
  * FUNCTION: Every frame RuneLite calls render(). It moves the particles by however much time has passed, draws
  * each one with drawParticle(), then draws the pops with drawPop(). It stops early when there's nothing to draw.
+ * The HD look has its own effects and pops: drawShows() moves and draws the HdShow of each world.
  * WHY: Light, glints and rising text are cheap to draw as an overlay, and they move smoothly at any frame rate.
  * PRE: Everything runs on the client thread, the same thread that adds particles and pops.
  * POST: Particles and pops age with real time and are removed when they're done.
@@ -234,6 +242,11 @@ class SplatOverlay extends Overlay
 	private final Client client;
 	private final Particles particles = new Particles(PARTICLE_SEED);
 	private final List<Pop> pops = new ArrayList<>();
+	/** The HD look in every world it has played in, by the world's id: the main world, and any boat. */
+	private final Map<Integer, HdShow> shows = new HashMap<>();
+	private final GamePieces pieces;
+	private final Glow glow = new Glow();
+	private final Pictures pictures;
 	private int plane;
 	private int view = NO_VIEW;
 	private long lastNanos;
@@ -241,7 +254,8 @@ class SplatOverlay extends Overlay
 	/**
 	 * WHAT: Sets the overlay up to draw over the world.
 	 * FUNCTION: OverlayPosition.DYNAMIC and OverlayLayer.ABOVE_SCENE draw it over the game world, and PRIORITY_LOW
-	 * keeps it under RuneLite's more important overlays.
+	 * keeps it under RuneLite's more important overlays. The HD look gets the game's models from GamePieces and its
+	 * small HP and Prayer pictures from spriteManager.
 	 * WHY: The effects belong in the world, on top of the game but out of the way of other overlays.
 	 * PRE: Made by RuneLite's injector when the plugin starts.
 	 * POST: The overlay is ready; it draws once the plugin adds it to the overlay manager.
@@ -249,9 +263,11 @@ class SplatOverlay extends Overlay
 	 * THROWS: Nothing.
 	 */
 	@Inject
-	SplatOverlay(Client client)
+	SplatOverlay(Client client, SpriteManager spriteManager)
 	{
 		this.client = client;
+		pieces = new GamePieces(client);
+		pictures = new Pictures(sprite -> spriteManager.getSprite(sprite, 0));
 		setPosition(OverlayPosition.DYNAMIC);
 		setLayer(OverlayLayer.ABOVE_SCENE);
 		setPriority(Overlay.PRIORITY_LOW);
@@ -285,6 +301,51 @@ class SplatOverlay extends Overlay
 	{
 		this.view = view;
 		this.plane = plane;
+	}
+
+	/**
+	 * WHAT: The HD look in one world, ready to play something.
+	 * FUNCTION: It finds that world's HdShow, or makes one the first time, and gives it the world's floor.
+	 * WHY: A boat has its own floor and its own spots, so what plays on it must be kept apart from the main world.
+	 * PRE: Client thread. world isn't null.
+	 * POST: The show is drawn every frame until clear().
+	 * RETURN: the show
+	 * THROWS: NullPointerException if world is null.
+	 */
+	HdShow showIn(WorldView world)
+	{
+		Checks.notNull(world, "world");
+		HdShow show = shows.computeIfAbsent(world.getId(), id -> new HdShow(client, pieces, glow, id));
+		show.setPlane(world.getPlane());
+		return show;
+	}
+
+	/**
+	 * WHAT: The game's small HP and Prayer pictures.
+	 * FUNCTION: return pictures; they're loaded when they're first asked for.
+	 * WHY: The HD look puts one in front of "+20 HP" and "+7 Prayer".
+	 * PRE: None.
+	 * POST: Nothing changes.
+	 * RETURN: the pictures
+	 * THROWS: Nothing.
+	 */
+	Pictures getPictures()
+	{
+		return pictures;
+	}
+
+	/**
+	 * WHAT: Ends every HD ring on the ground at once.
+	 * FUNCTION: It calls endRings() on every show.
+	 * WHY: Turning Ground rings off should work straight away.
+	 * PRE: Client thread.
+	 * POST: No HD ring is showing.
+	 * RETURN: Nothing.
+	 * THROWS: Nothing.
+	 */
+	void endRings()
+	{
+		shows.values().forEach(HdShow::endRings);
 	}
 
 	/** At most this many pops at once, so a long fight doesn't stack a tower of them. */
@@ -345,7 +406,7 @@ class SplatOverlay extends Overlay
 
 	/**
 	 * WHAT: Removes everything drawn.
-	 * FUNCTION: It empties the particles and the pops.
+	 * FUNCTION: It empties the particles and the pops, stops every HD show, and forgets the loaded models.
 	 * WHY: Logging out, hopping worlds or a new map means none of it is in the right place any more.
 	 * PRE: Client thread.
 	 * POST: Nothing is drawn until new effects play.
@@ -356,14 +417,17 @@ class SplatOverlay extends Overlay
 	{
 		particles.clear();
 		pops.clear();
+		shows.values().forEach(HdShow::clear);
+		shows.clear();
+		pieces.clear();
 	}
 
 	/**
 	 * WHAT: Draws one frame of effects.
 	 * FUNCTION: dt is the time since the last frame, from System.nanoTime(), and particles.update(dt) moves
-	 * everything by that much. If there are no particles or pops it returns straight away. Otherwise it
-	 * draws every particle, then every pop younger than POP_SECONDS, removing older ones. Each one is drawn through
-	 * guardedDraw(), so one that fails is skipped and the rest still show.
+	 * everything by that much. drawShows() does the same for the HD look. If there are no particles or pops it
+	 * returns straight away. Otherwise it draws every particle, then every pop younger than POP_SECONDS, removing
+	 * older ones. Each one is drawn through guardedDraw(), so one that fails is skipped and the rest still show.
 	 * WHY: RuneLite calls this every frame. Moving things by real time keeps the motion smooth whatever the frame
 	 * rate is.
 	 * PRE: Client thread. g is the game's graphics.
@@ -378,6 +442,7 @@ class SplatOverlay extends Overlay
 		double dt = lastNanos == 0 ? 0 : (nanos - lastNanos) / NANOS_PER_SECOND;
 		lastNanos = nanos;
 		particles.update(dt);
+		drawShows(g, dt);
 		if (particles.getLive().isEmpty() && pops.isEmpty())
 		{
 			return null;
@@ -401,6 +466,52 @@ class SplatOverlay extends Overlay
 			guardedDraw(g, () -> drawPop(g, pop, age));
 		}
 		return null;
+	}
+
+	/**
+	 * WHAT: Moves and draws the HD look in every world.
+	 * FUNCTION: A world that is gone, like a boat you left behind, has its show stopped and taken out. Every other show
+	 * gets its world's floor again, then update() and, if it has something to show, draw(). A show that fails is
+	 * cleared, and guardedDraw() logs why.
+	 * WHY: Clearing a broken show stops the same error coming back every frame, and takes its models out of the game.
+	 * PRE: Client thread, while rendering.
+	 * POST: Every show has moved on by dt seconds.
+	 * RETURN: Nothing.
+	 * THROWS: Nothing.
+	 */
+	private void drawShows(Graphics2D g, double dt)
+	{
+		Iterator<Map.Entry<Integer, HdShow>> it = shows.entrySet().iterator();
+		while (it.hasNext())
+		{
+			Map.Entry<Integer, HdShow> entry = it.next();
+			HdShow show = entry.getValue();
+			WorldView world = client.getWorldView(entry.getKey());
+			if (world == null)
+			{
+				it.remove();
+				show.clear();
+				continue;
+			}
+			guardedDraw(g, () ->
+			{
+				try
+				{
+					show.setPlane(world.getPlane());
+					show.update(dt);
+					if (!show.isQuiet())
+					{
+						g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+						show.draw(g, FontManager.getRunescapeBoldFont());
+					}
+				}
+				catch (RuntimeException e)
+				{
+					show.clear();
+					throw e;
+				}
+			});
+		}
 	}
 
 	/**

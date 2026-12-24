@@ -24,11 +24,13 @@
  */
 package com.immersivehitsplats;
 
+import com.immersivehitsplats.kit.core.Motion;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.Paint;
+import java.awt.Rectangle;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.client.ui.overlay.Overlay;
@@ -41,7 +43,8 @@ import org.slf4j.LoggerFactory;
  * WHAT: The Edge pulse: a soft colour that fades in and out around the edges of the game view.
  * FUNCTION: pulse() starts one in a colour and strength, unless another started less than COOLDOWN_SECONDS ago.
  * render() draws four soft gradients, one from each edge of the 3D view inward, at the strength alpha() gives for
- * how far through its life the pulse is. It sits above the scene but under the game's interface.
+ * how far through its life the pulse is, or one soft frame with round corners (SoftFrame) in the HD look. It sits
+ * above the scene but under the game's interface.
  * WHY: A big hit on you, a big heal or venom setting in should be felt, without hiding or changing any hitsplat.
  * The cooldown keeps it to at most 1 / COOLDOWN_SECONDS pulses a second, well under the 3 flashes a second that
  * photosensitivity guidance warns about, and every pulse fades smoothly instead of switching on and off.
@@ -71,6 +74,7 @@ class EdgePulseOverlay extends Overlay
 	static final double NANOS_PER_SECOND = 1e9;
 
 	private final Client client;
+	private final ImmersiveHitsplatsConfig config;
 	// The pulse showing now: its colour as 0xRRGGBB, its strength, and when it started (seconds), or NaN for none.
 	private int rgb;
 	private double strength;
@@ -87,9 +91,10 @@ class EdgePulseOverlay extends Overlay
 	 * THROWS: Nothing.
 	 */
 	@Inject
-	EdgePulseOverlay(Client client)
+	EdgePulseOverlay(Client client, ImmersiveHitsplatsConfig config)
 	{
 		this.client = client;
+		this.config = config;
 		setPosition(OverlayPosition.DYNAMIC);
 		setLayer(OverlayLayer.ABOVE_SCENE);
 		setPriority(Overlay.PRIORITY_LOW);
@@ -174,8 +179,9 @@ class EdgePulseOverlay extends Overlay
 	/**
 	 * WHAT: Draws the pulse, if one is showing.
 	 * FUNCTION: It works out how far through its life the pulse is and its alpha(). If that's above 0 it reads the 3D
-	 * view's position and size from the client and paints a GradientPaint from each edge inward, DEPTH_PART of the
-	 * shorter side deep. Anything unexpected is caught and logged at debug level, and that frame's pulse is skipped.
+	 * view's position and size from the client. The HD look paints a SoftFrame there. The original look paints a
+	 * GradientPaint from each edge inward, DEPTH_PART of the shorter side deep. Anything unexpected is caught and
+	 * logged at debug level, and that frame's pulse is skipped.
 	 * WHY: RuneLite calls this every frame.
 	 * PRE: Client thread. g is the game's graphics.
 	 * POST: The pulse is drawn, or nothing is.
@@ -208,6 +214,11 @@ class EdgePulseOverlay extends Overlay
 			int h = client.getViewportHeight();
 			if (w <= 0 || h <= 0)
 			{
+				return null;
+			}
+			if (config.hdLook())
+			{
+				SoftFrame.draw(g, new Rectangle(x, y, w, h), rgb, a);
 				return null;
 			}
 			int depth = Math.max(1, (int) Math.round(Math.min(w, h) * DEPTH_PART));

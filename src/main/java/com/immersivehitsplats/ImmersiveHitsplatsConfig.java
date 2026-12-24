@@ -223,7 +223,13 @@ public interface ImmersiveHitsplatsConfig extends Config
 	 * RETURN: true when on
 	 * THROWS: Nothing.
 	 */
-	@ConfigItem(keyName = "burnEffects", name = "Burn", description = "Embers, smoke and an orange glow on a burn splat", section = splatSection, position = 5)
+	@ConfigItem(
+		keyName = "burnEffects",
+		name = "Burn",
+		description = "Glowing embers on a burn splat, with small flames in the HD look",
+		section = splatSection,
+		position = 5
+	)
 	default boolean burnEffects()
 	{
 		return true;
@@ -238,7 +244,13 @@ public interface ImmersiveHitsplatsConfig extends Config
 	 * RETURN: true when on
 	 * THROWS: Nothing.
 	 */
-	@ConfigItem(keyName = "bleedEffects", name = "Bleed and disease", description = "A red spatter on bleed splats and yellow bubbles on disease splats", section = splatSection, position = 6)
+	@ConfigItem(
+		keyName = "bleedEffects",
+		name = "Bleed and disease",
+		description = "A red spatter on bleed splats and sickly yellow bubbles or puffs on disease splats",
+		section = splatSection,
+		position = 6
+	)
 	default boolean bleedEffects()
 	{
 		return true;
@@ -253,7 +265,13 @@ public interface ImmersiveHitsplatsConfig extends Config
 	 * RETURN: true when on
 	 * THROWS: Nothing.
 	 */
-	@ConfigItem(keyName = "maxHitEffects", name = "Max hits", description = "Sparks, stars, a flash and a ring on the ground when you hit your max", section = splatSection, position = 7)
+	@ConfigItem(
+		keyName = "maxHitEffects",
+		name = "Max hits",
+		description = "A bright burst of sparks when you hit your max, with a ring on the ground if Ground rings is on",
+		section = splatSection,
+		position = 7
+	)
 	default boolean maxHitEffects()
 	{
 		return true;
@@ -464,6 +482,28 @@ public interface ImmersiveHitsplatsConfig extends Config
 	}
 
 	/**
+	 * WHAT: The "HD look" setting.
+	 * FUNCTION: On, every effect hugs the edge of its hitsplat and is made with the game's own effects. Off brings back
+	 * the original look. It's also the button at the top of the panel.
+	 * WHY: Some people like it how it was.
+	 * PRE: None.
+	 * POST: Nothing changes.
+	 * RETURN: true when on
+	 * THROWS: Nothing.
+	 */
+	@ConfigItem(
+		keyName = "hdLook",
+		name = "HD look",
+		description = "Effects that hug the hitsplat, made with the game's own effects. Off is the original look",
+		section = lookSection,
+		position = 21
+	)
+	default boolean hdLook()
+	{
+		return true;
+	}
+
+	/**
 	 * WHAT: The "Sidebar panel" setting.
 	 * FUNCTION: On shows the plugin's button in RuneLite's sidebar.
 	 * WHY: Some people keep their sidebar tidy.
@@ -472,7 +512,13 @@ public interface ImmersiveHitsplatsConfig extends Config
 	 * RETURN: true when on
 	 * THROWS: Nothing.
 	 */
-	@ConfigItem(keyName = "showPanel", name = "Sidebar panel", description = "Show the Immersive Hitsplats panel, with the size slider, previews, Report bug and Suggest", section = panelSection, position = 21)
+	@ConfigItem(
+		keyName = "showPanel",
+		name = "Sidebar panel",
+		description = "Show the Immersive Hitsplats panel, with the size slider, previews, Report bug and Suggest",
+		section = panelSection,
+		position = 22
+	)
 	default boolean showPanel()
 	{
 		return true;
