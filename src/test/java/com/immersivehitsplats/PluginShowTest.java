@@ -81,6 +81,7 @@ public class PluginShowTest
 	private boolean hd = true;
 	private boolean words = true;
 	private boolean rings;
+	private boolean ignoreThralls = true;
 	private SplatOverlay overlay;
 	private EdgePulseOverlay pulse;
 	private NPC monster;
@@ -113,6 +114,12 @@ public class PluginShowTest
 			public boolean groundRings()
 			{
 				return rings;
+			}
+
+			@Override
+			public boolean ignoreThralls()
+			{
+				return ignoreThralls;
 			}
 		};
 		overlay = new SplatOverlay(client, null);
@@ -216,6 +223,59 @@ public class PluginShowTest
 		assertEquals("MAX, +20 HP, +7 Prayer", said());
 		assertEquals("[" + Pictures.HEART_SPRITE + ", " + Pictures.PRAYER_SPRITE + "]", pictures.toString());
 		assertTrue("no original particles", isOriginalQuiet());
+	}
+
+	/** A thrall's max hit plays nothing and isn't counted, and doesn't hide yours on the same tick. */
+	@Test
+	public void thrallMaxHitsAreIgnored() throws ReflectiveOperationException
+	{
+		game.setThrall(true);
+		sendHit(monster, HitsplatID.DAMAGE_MAX_ME, 3, true);
+		assertTrue(show().isQuiet());
+		assertEquals(0, maxHits());
+		sendHit(monster, HitsplatID.DAMAGE_MAX_ME, 4, true);
+		assertEquals("yours still plays", "MAX", said());
+		assertEquals(1, maxHits());
+		sendHit(game.addPlayer(YOUR_SPOT, YOUR_SPOT + TILE_SIZE), HitsplatID.DAMAGE_MAX_ME, 3, true);
+		assertEquals("a thrall can't hit players", 2, maxHits());
+	}
+
+	/** A thrall's max hit still takes its place, so yours sits round your own number. */
+	@Test
+	public void thrallMaxHitsKeepTheirPlace()
+	{
+		sendHit(monster, HitsplatID.DAMAGE_MAX_ME, 52, true);
+		play(FRAME_STEP);
+		int first = game.shownHeights().get(0);
+		sendState(GameState.LOADING);
+		waitTicks(FakeGame.CYCLES_PER_TICK);
+		game.setThrall(true);
+		sendHit(monster, HitsplatID.DAMAGE_MAX_ME, 3, true);
+		sendHit(monster, HitsplatID.DAMAGE_MAX_ME, 52, true);
+		play(FRAME_STEP);
+		assertTrue("yours is higher", game.shownHeights().get(0) > first);
+	}
+
+	/** Small max hits are yours with no thrall out, and thralls' play again with the setting off. */
+	@Test
+	public void smallMaxHitsPlayOtherwise() throws ReflectiveOperationException
+	{
+		sendHit(monster, HitsplatID.DAMAGE_MAX_ME, 3, true);
+		assertEquals("MAX", said());
+		waitTicks(1);
+		game.setThrall(true);
+		ignoreThralls = false;
+		sendHit(monster, HitsplatID.DAMAGE_MAX_ME, 3, true);
+		assertEquals("MAX, MAX", said());
+		assertEquals(2, maxHits());
+	}
+
+	/** How many max hits the session has. */
+	private int maxHits() throws ReflectiveOperationException
+	{
+		Field field = ImmersiveHitsplatsPlugin.class.getDeclaredField("maxHits");
+		field.setAccessible(true);
+		return field.getInt(plugin);
 	}
 
 	/** With it off, only the original look plays. */

@@ -201,6 +201,8 @@ class SplatPanel extends PluginPanel
 				"bleedEffects", ImmersiveHitsplatsConfig::bleedEffects),
 			switchRow("Max hits", "A bright burst of sparks when you hit your max", "maxHitEffects",
 				ImmersiveHitsplatsConfig::maxHitEffects),
+			switchRow("Ignore thralls", "Skips your thrall's max hits, in the count too", "ignoreThralls",
+				ImmersiveHitsplatsConfig::ignoreThralls),
 			switchRow("On you", "Hitsplat effects on your own character", "onYou", ImmersiveHitsplatsConfig::onYou),
 			switchRow("On your target", "Hitsplat effects on what you're fighting", "onTarget",
 				ImmersiveHitsplatsConfig::onTarget),

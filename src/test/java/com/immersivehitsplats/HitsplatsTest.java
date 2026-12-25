@@ -226,4 +226,14 @@ public class HitsplatsTest
 		assertTrue(Effects.motesFor(20) > Effects.motesFor(2));
 		assertEquals(Effects.GAIN_MOTES_MOST, Effects.motesFor(99));
 	}
+
+	/** Only a small max hit with a thrall out is a thrall's. */
+	@Test
+	public void thrallMaxHitsAreTold()
+	{
+		assertTrue(Hitsplats.isThrallMax(HitsplatID.DAMAGE_MAX_ME, 3, true));
+		assertFalse(Hitsplats.isThrallMax(HitsplatID.DAMAGE_MAX_ME, 4, true));
+		assertFalse(Hitsplats.isThrallMax(HitsplatID.DAMAGE_MAX_ME, 3, false));
+		assertFalse(Hitsplats.isThrallMax(HitsplatID.DAMAGE_ME, 2, true));
+	}
 }

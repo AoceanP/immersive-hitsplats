@@ -43,6 +43,7 @@ import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.HitsplatApplied;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
@@ -84,7 +85,7 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 	/** The size of the blank sidebar icon used if the real one can't be loaded. */
 	static final int FALLBACK_ICON_PIXELS = 16;
 	/** This release, for bug reports. A test keeps it equal to runelite-plugin.properties. */
-	static final String PLUGIN_VERSION = "1.1.0";
+	static final String PLUGIN_VERSION = "1.1.1";
 	/** Where the sidebar button sits among the others; higher goes lower down. */
 	static final int PANEL_PRIORITY = 9;
 	/** Percent to a multiplier: the Effect size slider is in percent. */
@@ -415,7 +416,8 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 	 * FUNCTION: slots.take() notes where the game put the hitsplat. With Edge pulse on, any hitsplat on you goes to
 	 * pulseFor(). A hitsplat on you counts for effects when On you is on. One on anything else counts when On your
 	 * target is on and it's yours (hitsplat.isMine()) or on what you're attacking (getInteracting()). Your own hits on
-	 * others are counted for the session with countHit(). Hitsplats.kindOf() picks the effect, and splat() plays it
+	 * others are counted for the session with countHit(), but your thrall's max hits are skipped with Ignore thrall max
+	 * hits on. Hitsplats.kindOf() picks the effect, and splat() plays it
 	 * unless that actor already had the same effect this tick (firstThisTick()), or the actor is another player and
 	 * you're in a PvP area (PvpGuard.hides()).
 	 * WHY: Effects on everyone's fights at a busy boss would be noise; yours are the ones that matter.
@@ -455,6 +457,12 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 			}
 			int type = hitsplat.getHitsplatType();
 			int amount = hitsplat.getAmount();
+			// A thrall can't attack players, so a small max hit on one is always yours.
+			if (!(actor instanceof Player) && config.ignoreThralls()
+				&& Hitsplats.isThrallMax(type, amount, isThrallOut()))
+			{
+				return;
+			}
 			Hitsplats.Kind kind = Hitsplats.kindOf(type, amount, config.bigHitFrom());
 			if (!onMe && hitsplat.isMine() && Hitsplats.isDamage(type))
 			{
@@ -466,6 +474,12 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 				splat(kind, actor, place, amount);
 			}
 		});
+	}
+
+	/** Whether you have a thrall out, as the game keeps track of it. Client thread. */
+	private boolean isThrallOut()
+	{
+		return client.getVarbitValue(VarbitID.ARCEUUS_RESURRECTION_ACTIVE) != 0;
 	}
 
 	/**

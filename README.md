@@ -45,7 +45,7 @@ Want the game's hitsplats replaced with floating numbers? Fancy Hitsplats on the
 
 ## How it works
 
-- **Hitsplats:** RuneLite tells plugins about every hitsplat the game shows, including its type. Poison, venom, burn, bleed, disease and max hits each have their own type, so nothing is guessed.
+- **Hitsplats:** RuneLite tells plugins about every hitsplat the game shows, including its type. Poison, venom, burn, bleed, disease and max hits each have their own type. The one guess is thralls: the game shows their hits as yours, so with Ignore thrall max hits on, while your thrall is out, a max hit of 3 or less on a monster (the most a thrall can hit) counts as the thrall's.
 - **Gains:** your HP and Prayer are read once a game tick. A rise is a gain. Level-ups, respawning and the first moments after logging in are skipped. HP comes back 1 point at a time on its own, so by default gains start at 2 (you can change that).
 
 ## Sidebar panel
@@ -62,7 +62,7 @@ Want the game's hitsplats replaced with floating numbers? Fancy Hitsplats on the
 ## Settings
 
 - **Gains:** HP gains (on), Prayer gains (on), Gain words (on; off shows just "+6"), Smallest gain (2)
-- **Hitsplats:** Poison (on), Venom (on), Burn (on), Bleed and disease (on), Max hits (on), MAX pop (on), Big hit from (40, and 0 turns it off), On you (on), On your target (on), Edge pulse (off), Pulse on hits from (20), Pulse on heals from (10)
+- **Hitsplats:** Poison (on), Venom (on), Burn (on), Bleed and disease (on), Max hits (on), Ignore thrall max hits (on), MAX pop (on), Big hit from (40, and 0 turns it off), On you (on), On your target (on), Edge pulse (off), Pulse on hits from (20), Pulse on heals from (10)
 - **Look:** Effect size, Pop style (Rise), HP colour, Prayer colour, Max hit colour, Ground rings (off), HD look (on)
 - **Panel:** Sidebar panel (on)
 

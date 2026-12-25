@@ -166,6 +166,8 @@ public final class FakeGame
 	/** The floor you're on, and whether you're in the Wilderness. */
 	private int floor;
 	private boolean wilderness;
+	/** Whether your thrall is out. */
+	private boolean thrall;
 	/** The game's two clocks: ticks, and the 20 ms cycles hitsplats are timed in. */
 	private int tick = 100;
 	private int cycle = 3000;
@@ -291,6 +293,12 @@ public final class FakeGame
 	public void fight(Actor who)
 	{
 		target = who;
+	}
+
+	/** Summons your thrall, or sends it away. */
+	public void setThrall(boolean out)
+	{
+		thrall = out;
 	}
 
 	/** Steps in or out of the Wilderness. */
@@ -532,7 +540,8 @@ public final class FakeGame
 			case "getWorldType":
 				return EnumSet.of(WorldType.MEMBERS);
 			case "getVarbitValue":
-				return wilderness && (Integer) args[0] == VarbitID.INSIDE_WILDERNESS ? 1 : 0;
+				return wilderness && (Integer) args[0] == VarbitID.INSIDE_WILDERNESS
+					|| thrall && (Integer) args[0] == VarbitID.ARCEUUS_RESURRECTION_ACTIVE ? 1 : 0;
 			case "loadAnimation":
 				return everything ? animation() : null;
 			case "applyTransformations":

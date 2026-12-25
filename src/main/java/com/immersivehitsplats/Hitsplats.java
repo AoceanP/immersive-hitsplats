@@ -29,8 +29,9 @@ import net.runelite.api.HitsplatID;
 /**
  * WHAT: The plugin's decisions, with no game client involved: which effect a hitsplat gets, and whether HP or Prayer
  * really went up.
- * FUNCTION: kindOf() sorts a hitsplat's type and amount into a Kind. gain() compares two readings of a stat and says
- * how much it rose, ignoring level-ups. worthShowing() filters out tiny gains, and gainText() writes the pop.
+ * FUNCTION: kindOf() sorts a hitsplat's type and amount into a Kind. isThrallMax() tells a thrall's max hit from yours.
+ * gain() compares two readings of a stat and says how much it rose, ignoring level-ups. worthShowing() filters out
+ * tiny gains, and gainText() writes the pop.
  * WHY: These choices decide whether anything plays at all. Keeping them apart from the client means tests can check
  * every one of them.
  * PRE: Not applicable.
@@ -42,6 +43,8 @@ final class Hitsplats
 {
 	/** A reading that hasn't been taken yet, like just after logging in. */
 	static final int UNKNOWN = -1;
+	/** The most a thrall can hit for: a greater one's max. Lesser ones hit 1 and superior ones 2. */
+	static final int THRALL_MAX = 3;
 
 	/**
 	 * WHAT: The effect a hitsplat gets.
@@ -94,6 +97,21 @@ final class Hitsplats
 			default:
 				return false;
 		}
+	}
+
+	/**
+	 * WHAT: Whether a max hit is your thrall's, not yours.
+	 * FUNCTION: It is when your thrall is out and the hit is no more than THRALL_MAX.
+	 * WHY: The game shows a thrall's hits as yours, max hits too. Yours are hardly ever that small by the time you can
+	 * summon one, so the amount tells them apart.
+	 * PRE: None.
+	 * POST: Nothing changes.
+	 * RETURN: true for a thrall's max hit
+	 * THROWS: Nothing.
+	 */
+	static boolean isThrallMax(int type, int amount, boolean thrallOut)
+	{
+		return thrallOut && amount <= THRALL_MAX && isMaxHit(type);
 	}
 
 	/**

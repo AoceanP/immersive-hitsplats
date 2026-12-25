@@ -278,6 +278,27 @@ public interface ImmersiveHitsplatsConfig extends Config
 	}
 
 	/**
+	 * WHAT: The "Ignore thrall max hits" setting.
+	 * FUNCTION: On plays nothing for your thrall's max hits, and leaves them out of the session's count.
+	 * WHY: A thrall often hits its max of 1 to 3, which takes away from your own.
+	 * PRE: None.
+	 * POST: Nothing changes.
+	 * RETURN: true when on
+	 * THROWS: Nothing.
+	 */
+	@ConfigItem(
+		keyName = "ignoreThralls",
+		name = "Ignore thrall max hits",
+		description = "While your thrall is out, max hits of 3 or less get no effect and aren't counted",
+		section = splatSection,
+		position = 8
+	)
+	default boolean ignoreThralls()
+	{
+		return true;
+	}
+
+	/**
 	 * WHAT: The "MAX pop" setting.
 	 * FUNCTION: On shows "MAX" over the target too, punching in big and shaking like a critical hit.
 	 * WHY: Some people like the words, some just the sparks.
