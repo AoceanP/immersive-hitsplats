@@ -52,6 +52,9 @@ public interface ImmersiveHitsplatsConfig extends Config
 	int MAX_EFFECT_SIZE = 300;
 	/** Effect size starts at normal: 100%. */
 	int DEFAULT_EFFECT_SIZE = 100;
+	/** The Text height slider's ends, in pixels. It starts at the lowest: just over your head. */
+	int MIN_GAIN_HEIGHT = 0;
+	int MAX_GAIN_HEIGHT = 100;
 	/** HP comes back 1 point at a time on its own, so gains start popping at 2. */
 	int DEFAULT_SMALLEST_GAIN = 2;
 	/** A hit of this much or more is a big hit. */
@@ -182,6 +185,22 @@ public interface ImmersiveHitsplatsConfig extends Config
 	default int smallestGain()
 	{
 		return DEFAULT_SMALLEST_GAIN;
+	}
+
+	/** How many pixels higher the +HP and +Prayer words sit. The MAX pop stays where it is. */
+	@Range(min = MIN_GAIN_HEIGHT, max = MAX_GAIN_HEIGHT)
+	@Units(Units.PIXELS)
+	@ConfigItem(
+		keyName = "gainHeight",
+		name = "Text height",
+		description = "Moves the +HP and +Prayer text higher. 15 clears your health bar, 40 clears a protection prayer"
+			+ " icon too. Also a slider in the sidebar panel.",
+		section = gainSection,
+		position = 4
+	)
+	default int gainHeight()
+	{
+		return MIN_GAIN_HEIGHT;
 	}
 
 	/**
@@ -536,7 +555,7 @@ public interface ImmersiveHitsplatsConfig extends Config
 	@ConfigItem(
 		keyName = "showPanel",
 		name = "Sidebar panel",
-		description = "Show the Immersive Hitsplats panel, with the size slider, previews, Report bug and Suggest",
+		description = "Show the Immersive Hitsplats panel, with the sliders, previews, Report bug and Suggest",
 		section = panelSection,
 		position = 22
 	)

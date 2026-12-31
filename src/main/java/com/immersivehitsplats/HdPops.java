@@ -65,6 +65,8 @@ final class HdPops
 		private double age;
 		/** Its row when several arrive together: 0 is the lowest. */
 		private int lane;
+		/** How many pixels higher it sits, from the Text height setting. */
+		private int lift;
 
 		Pop(Spot spot, String text, int rgb, BufferedImage picture, ImmersiveHitsplatsConfig.PopStyle style, int side,
 			boolean max)
@@ -76,6 +78,13 @@ final class HdPops
 			this.style = Checks.notNull(style, "style");
 			this.side = Checks.inRange(side, -1, 1, "side");
 			this.max = max;
+		}
+
+		/** Moves it up by this many pixels, and returns it. */
+		Pop raisedBy(int pixels)
+		{
+			lift = pixels;
+			return this;
 		}
 
 		String getText()
@@ -132,7 +141,7 @@ final class HdPops
 			{
 				AffineTransform before = g.getTransform();
 				g.translate(at.getX() + SplatOverlay.popDrift(pop.style, u, pop.side),
-					at.getY() - pop.lane * SplatOverlay.LANE_PIXELS);
+					at.getY() - pop.lane * SplatOverlay.LANE_PIXELS - pop.lift);
 				double size = sizeAt(pop.max, pop.age);
 				g.scale(size, size);
 				write(g, pop, SplatOverlay.popAlpha(u));

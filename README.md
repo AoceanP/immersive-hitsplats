@@ -52,6 +52,7 @@ Want the game's hitsplats replaced with floating numbers? Fancy Hitsplats on the
 
 - **Use original look / Use HD look:** switches between the two looks.
 - **Effect size slider:** make every effect smaller or bigger, from 25% to 300%.
+- **Text height slider:** move the +HP and +Prayer text higher, from 0 to 100 pixels. 15 clears your health bar, and 40 clears a protection prayer icon too.
 - **Pop style buttons:** Rise or Arc.
 - **Ground rings switch:** off by default. Turn it on for a ring that spreads across the ground on a max hit; turning it off again hides rings already showing too.
 - **Session card:** HP healed, Prayer restored, your max hits and your biggest hit since the client started, with a Reset button.
@@ -61,7 +62,7 @@ Want the game's hitsplats replaced with floating numbers? Fancy Hitsplats on the
 
 ## Settings
 
-- **Gains:** HP gains (on), Prayer gains (on), Gain words (on; off shows just "+6"), Smallest gain (2)
+- **Gains:** HP gains (on), Prayer gains (on), Gain words (on; off shows just "+6"), Smallest gain (2), Text height (0)
 - **Hitsplats:** Poison (on), Venom (on), Burn (on), Bleed and disease (on), Max hits (on), Ignore thrall max hits (on), MAX pop (on), Big hit from (40, and 0 turns it off), On you (on), On your target (on), Edge pulse (off), Pulse on hits from (20), Pulse on heals from (10)
 - **Look:** Effect size, Pop style (Rise), HP colour, Prayer colour, Max hit colour, Ground rings (off), HD look (on)
 - **Panel:** Sidebar panel (on)

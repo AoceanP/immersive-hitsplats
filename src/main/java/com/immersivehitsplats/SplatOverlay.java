@@ -208,6 +208,8 @@ class SplatOverlay extends Overlay
 		final boolean crit;
 		// Its row when several arrive together: 0 is the lowest.
 		int lane;
+		/** How many pixels higher it sits, from the Text height setting. */
+		private int lift;
 
 		/**
 		 * WHAT: Makes a pop.
@@ -236,6 +238,13 @@ class SplatOverlay extends Overlay
 			this.z = z;
 			this.plane = plane;
 			this.start = start;
+		}
+
+		/** Moves it up by this many pixels, and returns it. */
+		Pop raisedBy(int pixels)
+		{
+			lift = pixels;
+			return this;
 		}
 	}
 
@@ -883,7 +892,8 @@ class SplatOverlay extends Overlay
 	/**
 	 * WHAT: Draws one pop, moving and fading.
 	 * FUNCTION: popRise() and popDrift() place it for its style, popScale() and popShake() size and shake it (MAX pops
-	 * punch in and shake), and popAlpha() fades it. The text is drawn centred, in the pop's colour with a black shadow.
+	 * punch in and shake), and popAlpha() fades it. Its row and its lift move it up. The text is drawn centred, in the
+	 * pop's colour with a black shadow.
 	 * WHY: Pops say what just happened at a glance, like "+10 HP", "+7 Prayer" or "MAX".
 	 * PRE: Client thread, while rendering. age is 0..1 through the pop's life.
 	 * POST: The pop is drawn.
@@ -902,7 +912,7 @@ class SplatOverlay extends Overlay
 		Composite old = g.getComposite();
 		AffineTransform t = g.getTransform();
 		g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, popAlpha(age)));
-		g.translate(at.getX() + dx, at.getY() - pop.lane * LANE_PIXELS);
+		g.translate(at.getX() + dx, at.getY() - pop.lane * LANE_PIXELS - pop.lift);
 		g.scale(scale, scale);
 		g.setFont(FontManager.getRunescapeBoldFont());
 		int textX = -g.getFontMetrics().stringWidth(pop.text) / HALVES;

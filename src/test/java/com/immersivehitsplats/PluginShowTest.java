@@ -28,9 +28,12 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.awt.Font;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -81,6 +84,7 @@ public class PluginShowTest
 	private boolean hd = true;
 	private boolean words = true;
 	private boolean rings;
+	private int height;
 	private boolean ignoreThralls = true;
 	private SplatOverlay overlay;
 	private EdgePulseOverlay pulse;
@@ -114,6 +118,12 @@ public class PluginShowTest
 			public boolean groundRings()
 			{
 				return rings;
+			}
+
+			@Override
+			public int gainHeight()
+			{
+				return height;
 			}
 
 			@Override
@@ -300,6 +310,85 @@ public class PluginShowTest
 		game.setSkill(Skill.PRAYER, 99, 57);
 		waitTicks(1);
 		assertEquals("+7", said());
+	}
+
+	/** Text height moves the gain words up by that many pixels, in both looks and for both stats. */
+	@Test
+	public void textHeightMovesTheGainWords() throws ReflectiveOperationException
+	{
+		for (boolean look : new boolean[]
+		{
+			true, false
+		})
+		{
+			hd = look;
+			for (Runnable gain : new Runnable[]
+			{
+				plugin::previewHp, plugin::previewPrayer
+			})
+			{
+				int before = topOf(0, gain);
+				assertEquals("up by 15", before - 15, topOf(15, gain));
+				assertEquals("up by 40", before - 40, topOf(40, gain));
+				assertEquals("no higher than the slider goes", topOf(ImmersiveHitsplatsConfig.MAX_GAIN_HEIGHT, gain),
+					topOf(5000, gain));
+				assertEquals("never lower than now", before, topOf(-20, gain));
+			}
+		}
+	}
+
+	/** The MAX pop doesn't follow Text height, in either look. */
+	@Test
+	public void textHeightLeavesMaxAlone() throws ReflectiveOperationException
+	{
+		Runnable hit = () -> sendHit(monster, HitsplatID.DAMAGE_MAX_ME, 52, true);
+		for (boolean look : new boolean[]
+		{
+			true, false
+		})
+		{
+			hd = look;
+			assertEquals(topOf(0, hit), topOf(40, hit));
+		}
+	}
+
+	/** Plays something at a Text height, and gives the highest row of pixels its words use halfway through. */
+	private int topOf(int setting, Runnable play) throws ReflectiveOperationException
+	{
+		overlay.clear();
+		waitTicks(1);
+		height = setting;
+		play.run();
+		BufferedImage picture = screen();
+		Graphics2D g = picture.createGraphics();
+		if (hd)
+		{
+			for (int i = 0; i < SplatOverlay.POP_SECONDS / 2 / FRAME_STEP; i++)
+			{
+				play(FRAME_STEP);
+			}
+			show().getPops().draw(g, show().getHd().getPainter(), new Font(Font.DIALOG, Font.BOLD, 16));
+		}
+		else
+		{
+			Field field = SplatOverlay.class.getDeclaredField("pops");
+			field.setAccessible(true);
+			Method draw = SplatOverlay.class.getDeclaredMethod("drawPop", Graphics2D.class, SplatOverlay.Pop.class,
+				double.class);
+			draw.setAccessible(true);
+			draw.invoke(overlay, g, ((List<?>) field.get(overlay)).get(0), 0.5);
+		}
+		for (int y = 0; y < picture.getHeight(); y++)
+		{
+			for (int x = 0; x < picture.getWidth(); x++)
+			{
+				if (picture.getRGB(x, y) != 0)
+				{
+					return y;
+				}
+			}
+		}
+		throw new AssertionError("no words were drawn");
 	}
 
 	/** One point coming back on its own, and a level up, aren't gains. */

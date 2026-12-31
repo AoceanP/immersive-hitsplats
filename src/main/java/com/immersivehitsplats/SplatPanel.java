@@ -57,10 +57,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * WHAT: The sidebar panel, in four cards: Session (what you've healed and hit), Look (size and ground rings), Effects
- * (a switch for each effect) and Preview (a button for every effect), then Report bug and Suggest.
+ * WHAT: The sidebar panel, in four cards: Session (what you've healed and hit), Look (size, text height and ground
+ * rings), Effects (a switch for each effect) and Preview (a button for every effect), then Report bug and Suggest.
  * FUNCTION: The constructor stacks a header, the button that switches between the HD and the original look, and the
- * four cards made by card(). Switches and the slider save straight
+ * four cards made by card(). Switches and the sliders save straight
  * to RuneLite's settings with configManager.setConfiguration(), and refresh() makes them agree when a setting changes
  * elsewhere. showSession() fills in the Session numbers the plugin sends. The panel never reads the game; the
  * Preview and Reset buttons ask the plugin, which hops to the client thread itself.
@@ -97,11 +97,12 @@ class SplatPanel extends PluginPanel
 	private static final int BUTTON_GAP = 4;
 	/** Padding inside a button, top and bottom then left and right. */
 	private static final int BUTTON_PAD_Y = 4;
-	private static final int BUTTON_PAD_X = 6;
+	private static final int BUTTON_PAD_X = 3;
 	/** How wide the colour bar on a preview button is, in pixels. */
 	private static final int ACCENT_WIDTH = 3;
-	/** The slider moves in steps of this many percent. */
-	private static final int SLIDER_STEP = 5;
+	/** The Effect size slider moves in steps of this many percent, and Text height in steps of this many pixels. */
+	private static final int SIZE_STEP = 5;
+	private static final int HEIGHT_STEP = 1;
 	/** A switch that's on, and one that's off: the same colours as Immersive Skilling's panel. */
 	private static final Color ON_COLOUR = new Color(96, 220, 140);
 	private static final Color OFF_COLOUR = new Color(70, 70, 70);
@@ -122,7 +123,7 @@ class SplatPanel extends PluginPanel
 	private final ImmersiveHitsplatsConfig config;
 	private final ConfigManager configManager;
 	private final JSlider sizeBar;
-	private final JLabel sizeValue;
+	private final JSlider heightBar;
 	/** Switches between the HD look and the original one. */
 	private final JLabel lookButton;
 	private final JLabel healedValue = value();
@@ -131,17 +132,17 @@ class SplatPanel extends PluginPanel
 	private final JLabel biggestValue = value();
 	/** The Pop style buttons, in PopStyle order, so refresh() can show which is chosen. */
 	private final RoundLabel[] styleButtons = new RoundLabel[ImmersiveHitsplatsConfig.PopStyle.values().length];
-	// True while refresh() moves the slider, so it doesn't save the value straight back.
+	// True while refresh() moves the sliders, so they don't save the values straight back.
 	private boolean refreshing;
 
 	/**
 	 * WHAT: Builds the panel.
-	 * FUNCTION: A DynamicGridLayout stacks the header, the look button and four cards. The look button turns HD look
-	 * on or off. Session has four label and value rows and a Reset button (plugin::resetSession). Look has the Effect
-	 * size slider, the Pop style buttons and the Ground rings switch. Effects has a switch for each effect, including
-	 * Edge pulse. Preview has buttons in three groups: Gains (plugin::previewHp, plugin::previewPrayer), Damage over
-	 * time and Hits (plugin.previewSplat(), plugin::previewPulse). Last come Report bug and Suggest, which open their
-	 * links with LinkBrowser.browse().
+	 * FUNCTION: super(true) lets RuneLite scroll it when the window is too short. A DynamicGridLayout stacks the
+	 * header, the look button and four cards. The look button turns HD look on or off. Session has four label and value
+	 * rows and a Reset button (plugin::resetSession). Look has the Effect size and Text height sliders, the Pop style
+	 * buttons and the Ground rings switch. Effects has a switch for each effect, including Edge pulse. Preview has
+	 * buttons in three groups: Gains (plugin::previewHp, plugin::previewPrayer), Damage over time and Hits
+	 * (plugin.previewSplat(), plugin::previewPulse). Last come Report bug and Suggest, which open their links.
 	 * WHY: Built once when the plugin starts.
 	 * PRE: Swing thread. plugin is the running plugin.
 	 * POST: The panel is ready to show in the sidebar.
@@ -150,7 +151,8 @@ class SplatPanel extends PluginPanel
 	 */
 	SplatPanel(ImmersiveHitsplatsPlugin plugin, ImmersiveHitsplatsConfig config, ConfigManager configManager)
 	{
-		super(false);
+		super(true);
+		setBorder(BorderFactory.createEmptyBorder());
 		this.config = config;
 		this.configManager = configManager;
 		setLayout(new BorderLayout());
@@ -179,11 +181,14 @@ class SplatPanel extends PluginPanel
 			valueRow("Biggest hit", biggestValue),
 			button("Reset", null, "Starts the session counts again from zero", plugin::resetSession)));
 
-		sizeValue = label("", Color.WHITE, false);
 		sizeBar = new JSlider(ImmersiveHitsplatsConfig.MIN_EFFECT_SIZE, ImmersiveHitsplatsConfig.MAX_EFFECT_SIZE,
 			clampSize(config.effectSize()));
+		heightBar = new JSlider(ImmersiveHitsplatsConfig.MIN_GAIN_HEIGHT, ImmersiveHitsplatsConfig.MAX_GAIN_HEIGHT,
+			clampHeight(config.gainHeight()));
 		stack.add(card("Look",
-			slider(),
+			slider("Effect size", "How big every effect is", "effectSize", sizeBar, SIZE_STEP, "%"),
+			slider("Text height", "Moves the +HP and +Prayer text higher. 15 clears your health bar",
+				"gainHeight", heightBar, HEIGHT_STEP, " px"),
 			label("Pop style", SUBTLE_COLOUR, false),
 			styleRow(),
 			switchRow("Ground rings", "Show or hide the max hit ring on the ground", "groundRings",
@@ -357,44 +362,45 @@ class SplatPanel extends PluginPanel
 	}
 
 	/**
-	 * WHAT: The Effect size slider with its name and value above it.
-	 * FUNCTION: Moving it shows the value rounded to SLIDER_STEP, and saves it to effectSize when you let go, unless
+	 * WHAT: A slider with its name and value above it.
+	 * FUNCTION: Moving it shows the value rounded to step with its unit, and saves it to key when you let go, unless
 	 * refresh() is the one moving it.
-	 * WHY: Sizing effects while watching them is much easier than typing a number.
-	 * PRE: Swing thread; sizeBar and sizeValue are made.
+	 * WHY: Setting a size or a height while watching it is much easier than typing a number.
+	 * PRE: Swing thread. key is the whole number setting that bar shows, and step is more than 0.
 	 * POST: Nothing changes until it's moved.
 	 * RETURN: the row
 	 * THROWS: Nothing.
 	 */
-	private JPanel slider()
+	private JPanel slider(String name, String tooltip, String key, JSlider bar, int step, String unit)
 	{
+		JLabel value = value();
 		JPanel row = new JPanel(new BorderLayout(0, BUTTON_GAP));
 		row.setOpaque(false);
 		JPanel top = new JPanel(new BorderLayout());
 		top.setOpaque(false);
-		top.add(label("Effect size", SUBTLE_COLOUR, false), BorderLayout.WEST);
-		top.add(sizeValue, BorderLayout.EAST);
+		top.add(label(name, SUBTLE_COLOUR, false), BorderLayout.WEST);
+		top.add(value, BorderLayout.EAST);
 		row.add(top, BorderLayout.NORTH);
-		sizeValue.setText(sizeBar.getValue() + "%");
-		sizeBar.setOpaque(false);
-		sizeBar.setToolTipText("How big every effect is");
-		sizeBar.addChangeListener(e ->
+		value.setText(bar.getValue() + unit);
+		bar.setOpaque(false);
+		bar.setToolTipText(tooltip);
+		bar.addChangeListener(e ->
 		{
 			try
 			{
-				int v = Math.round(sizeBar.getValue() / (float) SLIDER_STEP) * SLIDER_STEP;
-				sizeValue.setText(v + "%");
-				if (!sizeBar.getValueIsAdjusting() && !refreshing)
+				int v = Math.round(bar.getValue() / (float) step) * step;
+				value.setText(v + unit);
+				if (!bar.getValueIsAdjusting() && !refreshing)
 				{
-					configManager.setConfiguration(ImmersiveHitsplatsConfig.CONFIG_GROUP, "effectSize", v);
+					configManager.setConfiguration(ImmersiveHitsplatsConfig.CONFIG_GROUP, key, v);
 				}
 			}
 			catch (RuntimeException ex)
 			{
-				LOG.debug("Effect size slider failed", ex);
+				LOG.debug("Slider {} failed", key, ex);
 			}
 		});
-		row.add(sizeBar, BorderLayout.CENTER);
+		row.add(bar, BorderLayout.CENTER);
 		return row;
 	}
 
@@ -410,6 +416,13 @@ class SplatPanel extends PluginPanel
 	private static int clampSize(int size)
 	{
 		return Math.max(ImmersiveHitsplatsConfig.MIN_EFFECT_SIZE, Math.min(ImmersiveHitsplatsConfig.MAX_EFFECT_SIZE, size));
+	}
+
+	/** A text height kept inside the slider's ends, for the same reason. */
+	private static int clampHeight(int height)
+	{
+		return Math.max(ImmersiveHitsplatsConfig.MIN_GAIN_HEIGHT,
+			Math.min(ImmersiveHitsplatsConfig.MAX_GAIN_HEIGHT, height));
 	}
 
 	/**
@@ -525,10 +538,10 @@ class SplatPanel extends PluginPanel
 	}
 
 	/**
-	 * WHAT: Makes every switch and the slider agree with the settings.
+	 * WHAT: Makes every switch and slider agree with the settings.
 	 * FUNCTION: Each switch is set from its reader, the look button from config.hdLook(), the Pop style buttons from
-	 * config.popStyle(), and the slider from config.effectSize(), with refreshing on so the slider doesn't save the
-	 * value straight back.
+	 * config.popStyle(), and the sliders from config.effectSize() and config.gainHeight(), with refreshing on so they
+	 * don't save the values straight back.
 	 * WHY: Settings can change in RuneLite's own settings panel; the plugin calls this so both agree.
 	 * PRE: Swing thread.
 	 * POST: The panel shows the current settings.
@@ -547,6 +560,7 @@ class SplatPanel extends PluginPanel
 		try
 		{
 			sizeBar.setValue(clampSize(config.effectSize()));
+			heightBar.setValue(clampHeight(config.gainHeight()));
 		}
 		finally
 		{

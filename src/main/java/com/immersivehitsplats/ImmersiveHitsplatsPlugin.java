@@ -85,7 +85,7 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 	/** The size of the blank sidebar icon used if the real one can't be loaded. */
 	static final int FALLBACK_ICON_PIXELS = 16;
 	/** This release, for bug reports. A test keeps it equal to runelite-plugin.properties. */
-	static final String PLUGIN_VERSION = "1.1.1";
+	static final String PLUGIN_VERSION = "1.1.2";
 	/** Where the sidebar button sits among the others; higher goes lower down. */
 	static final int PANEL_PRIORITY = 9;
 	/** Percent to a multiplier: the Effect size slider is in percent. */
@@ -647,7 +647,7 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 	 * panel" changes.
 	 * FUNCTION: It ignores other plugins' settings (CONFIG_GROUP). For groundRings, the particles' rings flag follows
 	 * it. Turning edgePulse off clears any pulse showing, and changing hdLook clears everything, so the two looks
-	 * never mix. For any of our settings, panel.refresh() runs on Swing's thread so its switches and slider agree.
+	 * never mix. For any of our settings, panel.refresh() runs on Swing's thread so its switches and sliders agree.
 	 * For showPanel, clientToolbar.addNavigation() or removeNavigation() puts the button in or takes it out.
 	 * WHY: The setting should work straight away.
 	 * PRE: Any thread.
@@ -689,7 +689,7 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 			SplatPanel shown = panel;
 			if (shown != null)
 			{
-				// The panel's switches and slider follow changes made in RuneLite's settings.
+				// The panel's switches and sliders follow changes made in RuneLite's settings.
 				SwingUtilities.invokeLater(() -> safely("panel refresh", shown::refresh));
 			}
 			if (!"showPanel".equals(event.getKey()) || navButton == null)
@@ -927,7 +927,7 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 	 * WHAT: Shows an HP or Prayer gain over you: the pop and a sparkle.
 	 * FUNCTION: It finds you, then Effects.hpGain() or prayerGain() plays at your chest in that stat's colour, and a pop
 	 * like "+10 HP" (or just "+10" with Gain words off) rises over your head. The HD look has its own lights and pops,
-	 * with the game's HP or Prayer picture in front.
+	 * with the game's HP or Prayer picture in front. The Text height setting moves the pop up in both looks.
 	 * WHY: Eating, sipping and praying at an altar deserve to feel like something.
 	 * PRE: Client thread. amount is more than 0.
 	 * POST: The pop shows.
@@ -949,7 +949,7 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 			Spot spot = show.follow(me);
 			show.gain(prayer, spot, amount, colour);
 			show.say(new HdPops.Pop(spot, text, colour, overlay.getPictures().gain(prayer), popStyle(), takeSide(),
-				false));
+				false).raisedBy(gainHeight()));
 			return;
 		}
 		WorldView wv = viewOf(me);
@@ -965,7 +965,14 @@ public class ImmersiveHitsplatsPlugin extends Plugin
 			Effects.hpGain(p, at.getX(), at.getY(), bodyHeight(me), colour, amount, effectSize());
 		}
 		overlay.addPop(new SplatOverlay.Pop(text, colour, at.getX(), at.getY(), popHeight(me), wv.getPlane(), seconds(),
-			popStyle(), takeSide(), false));
+			popStyle(), takeSide(), false).raisedBy(gainHeight()));
+	}
+
+	/** The Text height setting in pixels, kept inside its ends in case the settings file was edited by hand. */
+	private int gainHeight()
+	{
+		return Math.max(ImmersiveHitsplatsConfig.MIN_GAIN_HEIGHT,
+			Math.min(ImmersiveHitsplatsConfig.MAX_GAIN_HEIGHT, config.gainHeight()));
 	}
 
 	/**
